@@ -1326,11 +1326,12 @@ function requireRole(level,what){
     try{logAudit('\u6b0a\u9650\u651d\u622a',what+'\uff08'+((curUser&&curUser.role)||'\u672a\u767b\u5165')+'\uff09')}catch(_e){}}
   return ok;
 }
-var SYS_VERSION='4.9.26';
-var SYS_BUILD='20261213002';
+var SYS_VERSION='4.9.27';
+var SYS_BUILD='20261213003';
 function renderVersionLabels(){try{var v='v'+SYS_VERSION;var b=document.getElementById('btn-ver');if(b)b.textContent=v;var l=document.getElementById('login-ver');if(l)l.textContent=v;var s=document.getElementById('sop-ver');if(s)s.textContent=v+' | Build '+SYS_BUILD}catch(e){}}
 renderVersionLabels();
 var SYS_CHANGELOG=[
+{ver:'4.9.27',build:'20261213003',date:'2026-12-13',changes:['【升級計畫 G1-a·伺服器端登入（第一步）】新增 Cloud Function hrLogin：在 Google 伺服器上檢查帳號密碼，成功後發一張寫著角色與員工編號的通行證；同一帳號連錯 5 次鎖 15 分鐘；每次登入寫入 auth_log。','【不影響現況】人資系統登入成功後「另外」申請通行證；函式未部署或連不上時，自動維持原本的匿名登入，畫面、功能、其他 7 套系統完全不受影響。資料庫規則尚未收緊（G1-c 才做）。','【登出】登出時把通行證換回匿名，避免共用電腦留下上一位的身分。']},
 {ver:'4.9.26',build:'20261213002',date:'2026-12-13',changes:['【升級計畫 HR-003·舊密碼雜湊自動升級】帳號表裡還有不少帳號（含老闆、店長）是舊版 hm$ 雜湊，可在 1 秒內被反推。現在登入成功時，系統用剛輸入的正確密碼自動改存為 hm2$，使用者不用做任何事、密碼不變。','【安全寫法】只讀雲端最新帳號表、只改登入的那一個人（交易寫入），不會用本機舊快取蓋掉別台電腦新增的帳號。示範帳號、密碼錯誤、已是 hm2$ 的帳號都不會觸發。','【跨系統】生管ERP、財會系統、員工APP 已支援 hm2$，升級後照常登入。']},
 {ver:'4.9.25',build:'20261213001',date:'2026-12-13',changes:['【升級計畫 HR-007b·備份完整化】資料夾自動備份（人資系統_備份_日期.json）舊版缺薪資設定、勞健保級距、職級薪資、薪資項目、異動紀錄等；改為與本機快取同一份完整清單，另含打卡、加班、異動、特休額度。','【還原修正】舊版資料夾備份的班表存在 sched 鍵，但「從備份檔還原」只認 s 鍵 → 班表、打卡、加班都還原不回來。現在新舊格式都能還原，並補還原打卡、加班、異動、特休額度、試用期、班表確認／鎖定。','【未改】計算邏輯、畫面、雲端存檔方式完全沒動。']},
 {ver:'4.9.24',build:'20261115001',date:'2026-11-15',changes:['【本版來源】老闆兩項指示：①上班時間需可設定跨日，例如 22:00-02:00 ②總公司班表的加總時數與天數只算總公司，支援時數加總顯示在支援門市。',
@@ -3498,10 +3499,10 @@ function getCertAlertHtml(){var alerts=getCertAlerts();if(!alerts.length)return'
 // ===== LOGIN / AUTH =====
 var isDemo=false;
 var _restoreDone=false;
-function doLogin(){var u=document.getElementById('login-user').value.trim();var p=document.getElementById('login-pass').value;if(u.toLowerCase()==='guest'&&p==='guest2026'){isDemo=true;curUser={user:'guest',role:'示範',empId:''};document.getElementById('login-screen').style.display='none';applyRole('示範','');logAudit('登入','示範帳號 guest 登入');return}var acct=userAccounts.find(function(a){return a.user.toLowerCase()===u.toLowerCase()&&verifyPass(p,a.pass,a.user)});if(acct&&acct.role==='已停用'){var err=document.getElementById('login-err');err.textContent='此帳號已停用（員工已離職）';err.style.display='block';return}if(!acct){var err=document.getElementById('login-err');err.textContent='帳號或密碼錯誤';err.style.display='block';return}if(u.toLowerCase()==='boss'&&p==='boss1234'){acct.role='老闆';setTimeout(_bossPwdNag,1200)}_upgradeLegacyHash(acct,p);curUser=acct;/* 資安：原本把明文密碼寫進 localStorage(hm_session)，裝置遺失即等同帳號洩漏。
+function doLogin(){var u=document.getElementById('login-user').value.trim();var p=document.getElementById('login-pass').value;if(u.toLowerCase()==='guest'&&p==='guest2026'){isDemo=true;curUser={user:'guest',role:'示範',empId:''};document.getElementById('login-screen').style.display='none';applyRole('示範','');logAudit('登入','示範帳號 guest 登入');return}var acct=userAccounts.find(function(a){return a.user.toLowerCase()===u.toLowerCase()&&verifyPass(p,a.pass,a.user)});if(acct&&acct.role==='已停用'){var err=document.getElementById('login-err');err.textContent='此帳號已停用（員工已離職）';err.style.display='block';return}if(!acct){var err=document.getElementById('login-err');err.textContent='帳號或密碼錯誤';err.style.display='block';return}if(u.toLowerCase()==='boss'&&p==='boss1234'){acct.role='老闆';setTimeout(_bossPwdNag,1200)}_upgradeLegacyHash(acct,p);_g1ServerLogin(u,p);curUser=acct;/* 資安：原本把明文密碼寫進 localStorage(hm_session)，裝置遺失即等同帳號洩漏。
      改存已雜湊的值；密碼一旦被變更，雜湊不符即自動失效需重新登入。 */
 if(document.getElementById('login-remember').checked){localStorage.setItem('hm_session',JSON.stringify({user:acct.user,pass:acct.pass}))}if(isDemo){localStorage.setItem('hm_session',JSON.stringify({user:acct.user,pass:acct.pass}));location.reload();return}document.getElementById('login-screen').style.display='none';applyRole(acct.role,acct.empId);logAudit('登入','帳號 '+u+' ('+acct.role+')');if(verifyPass(acct.user+'aa',acct.pass,acct.user)){setTimeout(function(){if(confirm('⚠ 您目前使用預設密碼\n\n為保護帳號安全，建議立即修改密碼。\n\n按「確定」立即修改\n按「取消」稍後再改')){changeMyPass()}},1000)}}
-function doLogout(){curUser=null;localStorage.removeItem('hm_session');if(isDemo){location.reload();return}document.getElementById('login-screen').style.display='flex';document.getElementById('login-user').value='';document.getElementById('login-pass').value='';document.getElementById('login-err').style.display='none'}
+function doLogout(){curUser=null;_g1ServerLogout();localStorage.removeItem('hm_session');if(isDemo){location.reload();return}document.getElementById('login-screen').style.display='flex';document.getElementById('login-user').value='';document.getElementById('login-pass').value='';document.getElementById('login-err').style.display='none'}
 function applyRole(role,empId){if(!curUser)curUser={};curUser.role=role;curUser.empId=empId;localStorage.setItem('hm_role',role);if(role==='示範'){isDemo=true;document.body.classList.add('demo-mode');var db2=document.getElementById('demo-banner');if(db2)db2.style.display='block';setTimeout(function(){try{maskStaffForDemo();renderAll()}catch(e){}},1500)}else{isDemo=false;document.body.classList.remove('demo-mode');var db3=document.getElementById('demo-banner');if(db3)db3.style.display='none'}setTimeout(loadNewHireApply,1000);setTimeout(function(){try{var _st=JSON.parse(localStorage.getItem('hm_lastState')||'null');curY=new Date().getFullYear()-1911;curM=new Date().getMonth()+1;var _sy=document.getElementById('sy');if(_sy)_sy.value=curY;var _sm=document.getElementById('sm');if(_sm)_sm.value=curM;if(_st){if(_st.store){schedStore=_st.store;var ss=document.getElementById('sched-store');if(ss)ss.value=schedStore}if(_st.tab)switchTab(_st.tab)}renderAll();_restoreDone=true;saveLastState()}catch(e){_restoreDone=true}},1500);
 var tabs=document.querySelectorAll('.tab');
 var bossTabs=['排班表','請假管理','出勤報表','薪資計算','員工資料','考績表','各職級薪資','勞健退設定','操作紀錄','人資表單下載'];
@@ -4925,6 +4926,20 @@ function verifyPass(plain,hashed,salt){
    為什麼用交易（transaction）：直接 save() 會把本機整份帳號清單蓋回雲端，本機若是舊快取，
    會把別台電腦新增的帳號蓋掉。這裡只讀雲端最新的帳號表、只改這一個人、其他人原封不動。
    生管ERP、財會系統、員工APP 皆已支援 hm2$（v4.9.7 紀錄），升級後各系統照常登入。 */
+/* [v4.9.27 G1-a] 伺服器端登入：瀏覽器比對通過後，再向 Cloud Function hrLogin 申請「寫著身分的通行證」。
+   目前只是「多拿一張通行證」：拿不到（函式還沒部署、網路斷）就維持原本的匿名登入，畫面與功能完全不變。
+   等 8 套系統都改完、資料庫規則收緊後（G1-c），資料庫才會依通行證上的角色決定能讀寫什麼。 */
+var G1_LOGIN_URL='https://asia-east1-haomin-system.cloudfunctions.net/hrLogin';
+function _g1ServerLogin(u,p){
+  try{
+    if(isDemo||!u||!p||typeof fetch!=='function'||typeof firebase==='undefined'||!firebase.auth)return;
+    fetch(G1_LOGIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:{user:u,pass:p,env:fbEnv}})})
+      .then(function(r){return r.ok?r.json():null})
+      .then(function(j){if(!j||!j.result||!j.result.token)return;return firebase.auth().signInWithCustomToken(j.result.token).then(function(){window._g1Auth=true})})
+      .catch(function(e){if(window.console)console.info('伺服器登入未啟用，維持原登入方式：',e&&e.message)});
+  }catch(_e){}
+}
+function _g1ServerLogout(){try{if(window._g1Auth&&typeof firebase!=='undefined'&&firebase.auth){window._g1Auth=false;firebase.auth().signInAnonymously().catch(function(){})}}catch(_e){}}
 function _upgradeLegacyHash(acct,plain){
   try{
     if(isDemo||!acct||!plain||!acct.pass||acct.pass.indexOf('hm$')!==0||!db)return;

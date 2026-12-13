@@ -1,0 +1,29 @@
+# 伺服器登入函式：PR 時自動跑測試；部署只能手動按（Actions → 「伺服器函式」→ Run workflow）
+name: 伺服器函式
+on:
+  pull_request:
+    paths: ['functions/**']
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: '要部署到正式 Firebase 嗎？（輸入 yes 才會部署）'
+        required: true
+        default: 'no'
+jobs:
+  test-and-deploy:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: functions } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm ci
+      - run: npm test
+      - name: 部署（只有手動輸入 yes 才執行）
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.deploy == 'yes'
+        env:
+          GCP_SA_KEY: ${{ secrets.FIREBASE_DEPLOY_KEY }}
+        run: |
+          echo "$GCP_SA_KEY" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          cd .. && npx --yes firebase-tools@13 deploy --only functions:hr --project haomin-system --non-interactive
