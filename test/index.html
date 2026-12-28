@@ -1756,7 +1756,7 @@ function clearFbConfig(){if(!confirm('確定清除？'))return;localStorage.remo
 function waitForFirebase(cb,retries){retries=retries||0;if(typeof firebase!=='undefined'){cb();return}if(retries>20){document.getElementById('fb-conn-status').textContent='SDK載入失敗，請確認網路後按Ctrl+Shift+R重新整理';return}document.getElementById('fb-conn-status').textContent='載入Firebase SDK... ('+(retries+1)+'/20)';setTimeout(function(){waitForFirebase(cb,retries+1)},500)}
 function saveFbConfig(){document.getElementById('fb-conn-status').textContent='正在載入...';waitForFirebase(function(){doSaveFbConfig()})}
 function doSaveFbConfig(){var c={apiKey:document.getElementById('fb-apiKey').value.trim(),authDomain:document.getElementById('fb-authDomain').value.trim(),projectId:document.getElementById('fb-projectId').value.trim(),databaseURL:document.getElementById('fb-databaseURL').value.trim(),storageBucket:document.getElementById('fb-storageBucket').value.trim(),appId:document.getElementById('fb-appId').value.trim(),env:document.getElementById('fb-env').value};if(!c.apiKey||!c.projectId){alert('請填API Key和Project ID');return}localStorage.setItem('hm_fb_cfg',JSON.stringify(c));fbEnv='dev';document.getElementById('fb-conn-status').textContent='連線中...';initFirebase(c,function(ok,msg){document.getElementById('fb-conn-status').textContent=msg;if(ok)setTimeout(closeFbConfig,1200)})}
-function initFirebase(cfg,cb){if(typeof firebase==='undefined'){if(cb)cb(false,'Firebase SDK 未載入，請檢查網路連線後重新整理頁面');setStatus('SDK未載入',false);return}try{fbUnsubscribers.forEach(function(u){try{u()}catch(e){}});fbUnsubscribers=[];var app;try{app=firebase.app();if(app.options.projectId!==cfg.projectId){app.delete();app=firebase.initializeApp(cfg)}}catch(e){app=firebase.initializeApp(cfg)}db=firebase.firestore();try{db.settings({ignoreUndefinedProperties:true})}catch(e){}setStatus('連線中...',false);var doPing=function(){db.collection(fbCol('settings')).doc('ping').get().then(function(){setStatus('Firebase同步中',true);if(cb)cb(true,'✓連線成功');setupRealtimeListeners();setTimeout(syncEmpStats,5000);setTimeout(showCertReminders,6000);setTimeout(migratePasswords,3000);setTimeout(loadPerfTemplates,4000);setTimeout(loadPosChanges,4500);setTimeout(loadProdSchedule,5000)}).catch(function(err){setStatus('錯誤',false);if(cb)cb(false,'失敗：'+err.message);db=null})};if(firebase.auth){firebase.auth().signInAnonymously().then(function(){doPing()}).catch(function(){doPing()})}else{doPing()}}catch(err){setStatus('錯誤',false);if(cb)cb(false,'初始化失敗：'+err.message)}}
+function initFirebase(cfg,cb){if(typeof firebase==='undefined'){if(cb)cb(false,'Firebase SDK 未載入，請檢查網路連線後重新整理頁面');setStatus('SDK未載入',false);return}try{fbUnsubscribers.forEach(function(u){try{u()}catch(e){}});fbUnsubscribers=[];var app;try{app=firebase.app();if(app.options.projectId!==cfg.projectId){app.delete();app=firebase.initializeApp(cfg)}}catch(e){app=firebase.initializeApp(cfg)}db=firebase.firestore();try{db.settings({ignoreUndefinedProperties:true})}catch(e){}setStatus('連線中...',false);var doPing=function(){db.collection(fbCol('settings')).doc('ping').get().then(function(){setStatus('Firebase同步中',true);if(cb)cb(true,'✓連線成功');setupRealtimeListeners();setTimeout(syncEmpStats,5000);setTimeout(showCertReminders,6000);setTimeout(migratePasswords,3000);setTimeout(loadPerfTemplates,4000);setTimeout(loadPosChanges,4500);setTimeout(loadProdSchedule,5000)}).catch(function(err){setStatus('錯誤',false);if(cb)cb(false,'失敗：'+err.message);db=null})};if(firebase.auth){_g1EnsureAuth().then(function(){doPing()}).catch(function(){doPing()})}else{doPing()}}catch(err){setStatus('錯誤',false);if(cb)cb(false,'初始化失敗：'+err.message)}}
 /* [v4.9.17] ── 根因修正：自己寫上去的資料不要再重畫一次 ───────────────────
    症狀：畫面閃爍、操作中途跳動。
    根因：save() 一次寫 14 份雲端文件，其中 schedules 與 revenue 兩份有即時監聽。
@@ -4930,16 +4930,44 @@ function verifyPass(plain,hashed,salt){
    目前只是「多拿一張通行證」：拿不到（函式還沒部署、網路斷）就維持原本的匿名登入，畫面與功能完全不變。
    等 8 套系統都改完、資料庫規則收緊後（G1-c），資料庫才會依通行證上的角色決定能讀寫什麼。 */
 var G1_LOGIN_URL='https://asia-east1-haomin-system.cloudfunctions.net/hrLogin';
+/* [G1-b] 通行證的三條規則：
+   ① 重新整理後，通行證是「現在登入的這個人」的就留著，不再被匿名登入換掉。
+   ② 沒人登入、或通行證是別人的（共用電腦換人用）→ 立刻換回匿名。
+   ③ 其他系統的帳號（例如中控中心）不歸這裡管，不動它。 */
+function _g1Uid(user){return('hr_'+fbEnv+'_'+user).replace(/[^A-Za-z0-9_\-]/g,function(c){return'_'+c.charCodeAt(0).toString(16)}).slice(0,128)}
+function _g1IsPass(fu){return!!(fu&&!fu.isAnonymous&&String(fu.uid).indexOf('hr_')===0)}
+function _g1IsMine(fu){return _g1IsPass(fu)&&!isDemo&&!!(curUser&&curUser.user)&&fu.uid===_g1Uid(curUser.user)}
+function _g1DropIfNotMine(){
+  var au=firebase.auth(),fu=au.currentUser;
+  if(!fu||(_g1IsPass(fu)&&!_g1IsMine(fu)))return au.signInAnonymously();
+  return Promise.resolve();
+}
+/* 等瀏覽器把上次的登入狀態讀回來，再決定要不要匿名登入 */
+function _g1EnsureAuth(){
+  return new Promise(function(res){
+    var done=false,off=null;
+    function fin(){if(done)return;done=true;if(off)try{off()}catch(e){}res()}
+    off=firebase.auth().onAuthStateChanged(fin,fin);
+    if(done&&off)try{off()}catch(e){}
+    setTimeout(fin,8000);
+  }).then(_g1DropIfNotMine);
+}
 function _g1ServerLogin(u,p){
   try{
     if(isDemo||!u||!p||typeof fetch!=='function'||typeof firebase==='undefined'||!firebase.auth)return;
     fetch(G1_LOGIN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:{user:u,pass:p,env:fbEnv}})})
       .then(function(r){return r.ok?r.json():null})
-      .then(function(j){if(!j||!j.result||!j.result.token)return;return firebase.auth().signInWithCustomToken(j.result.token).then(function(){window._g1Auth=true})})
-      .catch(function(e){if(window.console)console.info('伺服器登入未啟用，維持原登入方式：',e&&e.message)});
+      .then(function(j){
+        if(!j||!j.result||!j.result.token)return;
+        /* 等待期間已經登出或換人 → 這張通行證作廢不用 */
+        if(!curUser||String(curUser.user).toLowerCase()!==u.toLowerCase())return;
+        return firebase.auth().signInWithCustomToken(j.result.token);
+      })
+      .catch(function(e){if(window.console)console.info('伺服器登入未啟用，維持原登入方式：',e&&e.message)})
+      .then(_g1DropIfNotMine).catch(function(){});
   }catch(_e){}
 }
-function _g1ServerLogout(){try{if(window._g1Auth&&typeof firebase!=='undefined'&&firebase.auth){window._g1Auth=false;firebase.auth().signInAnonymously().catch(function(){})}}catch(_e){}}
+function _g1ServerLogout(){try{if(typeof firebase!=='undefined'&&firebase.auth&&_g1IsPass(firebase.auth().currentUser))firebase.auth().signInAnonymously().catch(function(){})}catch(_e){}}
 function _upgradeLegacyHash(acct,plain){
   try{
     if(isDemo||!acct||!plain||!acct.pass||acct.pass.indexOf('hm$')!==0||!db)return;
