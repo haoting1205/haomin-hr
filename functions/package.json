@@ -2,7 +2,7 @@
   "name": "haomin-hr-functions",
   "private": true,
   "main": "index.js",
-  "engines": { "node": "20" },
+  "engines": { "node": "24" },
   "scripts": { "test": "node test.js" },
   "dependencies": {
     "firebase-admin": "^12.7.0",
