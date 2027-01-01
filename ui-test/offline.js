@@ -49,6 +49,9 @@
   window.firebase.firestore.FieldValue={delete:function(){return DEL},arrayUnion:function(){return{__op:'union',v:[].slice.call(arguments)}}};
   window.firebase.firestore.FieldPath=function(){this._fp=[].slice.call(arguments)};
   window.__blocked=[];
+  /* 與正式版同網域：隔離正式版的備份資料夾設定與分頁廣播，避免虛構資料寫入正式備份資料夾 */
+  Object.defineProperty(window,'indexedDB',{configurable:true,value:{open:function(){throw new Error('測試版已停用資料夾備份')}}});
+  ['showDirectoryPicker','showSaveFilePicker','showOpenFilePicker','BroadcastChannel'].forEach(function(k){try{delete window[k]}catch(e){}if(k in window)Object.defineProperty(window,k,{configurable:true,value:undefined})});
   var wo=window.open;window.open=function(u){if(u&&/^(https?:|mailto:)/.test(u)){window.__blocked.push(String(u).slice(0,80));alert('測試版已停用此功能，正式版將開啟外部系統或電子郵件。');return{document:{write:function(){},close:function(){}},close:function(){},focus:function(){}}}return wo.apply(window,arguments)};
   window.fetch=function(u){window.__blocked.push(String(u).slice(0,80));return Promise.reject(new Error('測試版不連線'))};
 })();
