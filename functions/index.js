@@ -14,7 +14,7 @@ const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 initializeApp();
 
-/* ↓↓ 以下兩個雜湊函式逐字複製自 index.html，不可單方面修改（員工APP、ERP、財會同一份） ↓↓ */
+/* ↓↓ 以下函式逐字複製自 index.html，不可單方面修改（雜湊另與員工APP、ERP、財會同一份） ↓↓ */
 function _hashLegacy(plain){var h=0;for(var i=0;i<plain.length;i++){var ch=plain.charCodeAt(i);h=((h<<5)-h)+ch;h=h&h}return'hm$'+Math.abs(h).toString(36)+'$'+plain.length}
 /* 加鹽 + 12000 輪混合，輸出 96 位元（與員工APP 逐字元相同，不可單方面修改） */
 function _hashStrong(plain,salt){
@@ -30,6 +30,14 @@ function _hashStrong(plain,salt){
   }
   function hx(n){return('00000000'+(n>>>0).toString(16)).slice(-8)}
   return'hm2$'+hx(a)+hx(b)+hx(c);
+}
+/* 離職日一過就不能登入；離職日當天仍可登入，以台灣日期判斷 */
+function _twToday(){return new Date(Date.now()+288e5).toISOString().slice(0,10)}
+function _hasLeft(leave,today){
+  var s=String(leave||'').trim();if(!s)return false;
+  var m=/^(\d{2,4})[-\/.](\d{1,2})[-\/.](\d{1,2})/.exec(s);if(!m)return true;   // 有填但看不懂：視為已離職
+  var y=+m[1];if(y<1911)y+=1911;
+  return y+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2)<(today||_twToday());
 }
 /* ↑↑ 複製結束 ↑↑ */
 
@@ -66,16 +74,19 @@ async function readAccounts(db, env) {
   return (doc.exists && doc.data().userAccounts) || [];
 }
 
-/* 門市以員工資料為準，沒有才用帳號上的門市；讀不到時留空白，不影響登入。 */
-async function storeOf(db, env, acct) {
-  if (acct.empId) {
-    try {
-      const e = await db.collection(env + '_employees').doc(String(acct.empId)).get();
-      if (e.exists && e.data().store) return e.data().store;
-    } catch (err) { console.warn('讀不到員工門市', err && err.message); }
-  }
-  return acct.store || '';
+/* 帳號綁定的員工資料；沒有綁定、編號不合法或查無資料時為 null。讀取失敗會直接報錯，不當成沒有離職。 */
+async function employeeOf(db, env, acct) {
+  const id = String(acct.empId || '');
+  if (!id || id.indexOf('/') >= 0 || /^(\.\.?|__.*__)$/.test(id)) return null;
+  const e = await db.collection(env + '_employees').doc(id).get();
+  return e.exists ? e.data() : null;
 }
+
+/* 已填離職日且日期已過。boss 主帳號不受影響，避免把老闆鎖在外面（與 index.html 一致）。 */
+const hasLeft = (acct, emp) => !!emp && String(acct.user).toLowerCase() !== 'boss' && _hasLeft(emp.leave_date);
+
+/* 門市以員工資料為準，沒有才用帳號上的門市。 */
+const storeOf = (acct, emp) => (emp && emp.store) || acct.store || '';
 
 /* 權限只看人資帳號的 access；沒有明確開通就是 false。老闆一律開通，已停用一律關閉。 */
 function claimsOf(acct, store, env) {
@@ -106,7 +117,10 @@ async function handleLogin(data, deps) {
   if (isLocked((await lockRef.get()).data())) return refuseLocked();   // 先擋掉，省去密碼運算
 
   const acct = (await readAccounts(db, env)).find(a => sameUser(a, user));
-  const ok = !!acct && !isDisabled(acct) && verifyPass(pass, acct.pass, acct.user);
+  const passOk = !!acct && !isDisabled(acct) && verifyPass(pass, acct.pass, acct.user);
+  const emp = passOk ? await employeeOf(db, env, acct) : null;
+  const left = passOk && hasLeft(acct, emp);
+  const ok = passOk && !left;
 
   /* 計次與鎖定判斷在同一個交易內完成：同時送出多次時會逐一排隊，
      鎖定後的嘗試一律回「已鎖定」，不透露那次密碼是否正確。 */
@@ -123,11 +137,11 @@ async function handleLogin(data, deps) {
   }, { maxAttempts: 10 });
   if (locked) return refuseLocked();
   if (!ok) {
-    await log({ ok: false, reason: acct && isDisabled(acct) ? 'disabled' : 'bad_credentials' });
+    await log({ ok: false, reason: left ? 'left' : acct && isDisabled(acct) ? 'disabled' : 'bad_credentials' });
     throw new HttpsError('unauthenticated', '帳號或密碼錯誤');
   }
 
-  const claims = claimsOf(acct, await storeOf(db, env, acct), env);
+  const claims = claimsOf(acct, storeOf(acct, emp), env);
   if (sys && !claims[sys]) {   // 密碼正確但沒有該系統權限：不計入錯誤次數
     await log({ ok: false, reason: 'no_access', sys });
     throw new HttpsError('permission-denied', '此帳號無該系統權限，請洽管理者');
@@ -138,7 +152,7 @@ async function handleLogin(data, deps) {
 }
 
 /* 已登入者確認目前狀態。只回傳本人的權限，不回傳密碼。
-   reason：disabled＝帳號停用或已刪除（同時撤銷登入）；no_access＝帳號正常但沒有該系統權限（不影響其他系統）。 */
+   reason：disabled＝帳號停用、已刪除或離職日已過（同時撤銷登入）；no_access＝帳號正常但沒有該系統權限（不影響其他系統）。 */
 async function handleCheck(data, caller, deps) {
   const db = deps.db, auth = deps.auth, t = caller && caller.token;
   if (!t || !t.user || ENVS.indexOf(t.env) < 0) throw new HttpsError('unauthenticated', '請先登入');
@@ -147,12 +161,13 @@ async function handleCheck(data, caller, deps) {
   // 帳號資料是空的屬於設定問題，不當成停用，避免所有人同時被登出
   if (!list.length) throw new HttpsError('failed-precondition', '帳號資料是空的，無法確認權限');
   const acct = list.find(a => sameUser(a, t.user));
-  if (!acct || isDisabled(acct)) {
+  const emp = acct ? await employeeOf(db, t.env, acct) : null;
+  if (!acct || isDisabled(acct) || hasLeft(acct, emp)) {
     await auth.revokeRefreshTokens(caller.uid);
     await db.collection('auth_log').add({ ts: new Date().toISOString(), env: t.env, user: t.user, ok: false, reason: 'revoked' });
     return { active: false, reason: 'disabled', user: t.user };
   }
-  const claims = claimsOf(acct, await storeOf(db, t.env, acct), t.env);
+  const claims = claimsOf(acct, storeOf(acct, emp), t.env);
   if (sys && !claims[sys]) return { active: false, reason: 'no_access', user: t.user };
   return Object.assign({ active: true }, claims);
 }
