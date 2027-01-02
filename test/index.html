@@ -428,7 +428,6 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
  .ov .modal{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow-y:auto;padding:16px}
 }
 </style>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body><div style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#dc2626;color:#fff;text-align:center;font:bold 13px sans-serif;padding:3px;pointer-events:none">⚠ 測試版：資料只寫入 dev 分區，不影響正式資料；備份功能已停用</div>
 <div id="login-screen" style="position:fixed;inset:0;background:linear-gradient(135deg,#0a1220 0%,#1a2d52 50%,#0f1b35 100%);z-index:9999;display:flex;align-items:center;justify-content:center">
@@ -456,6 +455,7 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
   <div class="bar-right"><button class="bar-btn h-phone" style="background:rgba(22,163,74,.25);border-color:#16a34a;color:#4ade80;font-size:12px;font-weight:700" onclick="openPunch()">⏰ 打卡</button><button class="bar-btn" style="background:rgba(37,99,235,.12);border-color:var(--blue);color:#93c5fd;font-size:11px;position:relative" onclick="openNotifyCenter()" title="通知">🔔<span class="h-phone"> 通知</span><span id="notify-badge" style="display:none;position:absolute;top:-4px;right:-4px;background:#dc2626;color:#fff;font-size:9px;font-weight:700;min-width:16px;height:16px;border-radius:50%;align-items:center;justify-content:center">0</span></button><button class="bar-btn h-phone" style="background:rgba(99,102,241,.12);border-color:#6366f1;color:#a5b4fc;font-size:13px;padding:5px 10px" onclick="doUndo()" title="上一步 (Ctrl+Z)" id="btn-undo">↩</button><button class="bar-btn h-phone" style="background:rgba(99,102,241,.12);border-color:#6366f1;color:#a5b4fc;font-size:13px;padding:5px 10px" onclick="doRedo()" title="下一步 (Ctrl+Y)" id="btn-redo">↪</button><div id="fb-status" style="display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)"><div class="sync-dot" id="dot"></div><span class="sync-txt" id="syt">初始化中...</span><span id="sync-status" style="font-size:9px;color:#16a34a;margin-left:4px"></span></div><button class="bar-btn bar-menu-btn" type="button" id="btn-menu" aria-expanded="false" onclick="toggleBarMenu(event)">☰ 選單</button><div class="bar-more" id="bar-more"><button class="bar-btn p-only" onclick="openPunch()">⏰ 打卡</button><button class="bar-btn p-only" onclick="exportXLSX()">⬇ 匯出Excel</button><button class="bar-btn p-only" onclick="exportLaborInspect()">⚖ 勞檢出勤</button><label class="bar-btn p-only" style="cursor:pointer">⬆ 匯入<input type="file" accept=".xlsx,.xls" style="display:none" onchange="importXLSX(this)"></label><button class="bar-btn p-only" onclick="doUndo()">↩ 上一步</button><button class="bar-btn p-only" onclick="doRedo()">↪ 下一步</button><button class="bar-btn" style="background:rgba(212,168,67,.2);border-color:var(--gold3);color:var(--gold2);font-size:11px" onclick="openBackupManager()" title="備份管理">💾 備份</button><button class="bar-btn" style="background:rgba(37,99,235,.12);border-color:var(--blue);color:#93c5fd;font-size:11px" onclick="document.getElementById('restore-file').click()" title="還原備份">📂 還原</button><input type="file" id="restore-file" accept=".json" style="display:none" onchange="restoreBackup(this)"><button class="bar-btn" style="background:rgba(37,99,235,.12);border-color:var(--blue);color:#93c5fd;font-size:11px;padding:4px 9px" onclick="openHelp()" title="操作手冊">📖 說明</button><button class="bar-btn" style="background:rgba(99,102,241,.08);border-color:#6366f1;color:#a5b4fc;font-size:10px;padding:4px 8px" onclick="openChangelog()" title="版本紀錄" id="btn-ver">─</button><button class="bar-btn" style="background:rgba(239,68,68,.12);border-color:#ef4444;color:#fca5a5;font-size:11px;padding:4px 9px" id="btn-fb-cfg" onclick="openFbConfig()">⚙<span class="m-only"> 連線設定</span></button><button class="bar-btn" style="background:rgba(220,38,38,.15);border-color:#dc2626;color:#fca5a5;font-size:11px" onclick="changeMyPass()" title="修改密碼">🔐<span class="m-only"> 改密碼</span></button><button class="bar-btn" style="background:rgba(220,38,38,.15);border-color:#dc2626;color:#fca5a5;font-size:11px" onclick="doLogout()">🚪 登出</button></div><span id="user-role-badge" style="font-size:10px;padding:2px 8px;background:rgba(212,168,67,.2);color:var(--gold2);border-radius:10px;font-weight:700;margin-left:4px"></span><span id="user-store-badge" style="font-size:10px;color:var(--gold3);margin-left:4px"></span></div>
 </div>
 <div id="demo-banner">🎭 示範模式 — 員工敏感資料已遮蔽，所有修改不會儲存　|　demo viewer mode</div>
+<div id="ob-warn" role="status" style="display:none"></div>
 <div class="tabs">
   <div class="tab active" onclick="switchTab('sched')" id="tab-sched"><span class="tab-icon">📅</span>排班表</div>
   <div class="tab" onclick="switchTab('leave')" id="tab-leave"><span class="tab-icon">📝</span>請假管理</div>
@@ -1019,6 +1019,7 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 <div style="background:#0f766e;color:var(--white);padding:8px 14px;border-radius:6px;font-weight:700;font-size:14px;margin-bottom:8px">十三、備份管理 SOP</div>
 <div style="padding:0 8px 12px">
 <b>入口</b>　頂部 💾備份 按鈕 → 備份管理中心<br>
+<b>【OneDrive 資料夾】</b>主要備份。老闆登入後自動寫入，畫面上方出現黃色提醒時請按「立即備份」<br>
 <b>【手動備份】</b>三種選擇：💾本機下載 ｜ ☁Firebase雲端 ｜ 🔄雙重備份<br>
 <b>【自動備份】</b><br>
 • 備份位置可選：本機/雲端/雙重<br>
@@ -1393,11 +1394,12 @@ function requireRole(level,what){
     try{logAudit('\u6b0a\u9650\u651d\u622a',what+'\uff08'+((curUser&&curUser.role)||'\u672a\u767b\u5165')+'\uff09')}catch(_e){}}
   return ok;
 }
-var SYS_VERSION='4.9.32';
-var SYS_BUILD='20261230004';
+var SYS_VERSION='4.9.33';
+var SYS_BUILD='20270102001';
 function renderVersionLabels(){try{var v='v'+SYS_VERSION;var b=document.getElementById('btn-ver');if(b)b.textContent=v;var l=document.getElementById('login-ver');if(l)l.textContent=v;var s=document.getElementById('sop-ver');if(s)s.textContent=v+' | Build '+SYS_BUILD}catch(e){}}
 renderVersionLabels();
 var SYS_CHANGELOG=[
+{ver:'4.9.33',build:'20270102001',date:'2027-01-02',changes:['【備份改用 OneDrive】不再上傳 Google Drive，也不再跳出 Google 登入。自動備份改為寫入您指定的 OneDrive 資料夾。','【修正·備份停了沒人知道】舊版要網頁連續開滿 8 小時才寫入，而且沒有權限時直接跳過。現在老闆登入後就會檢查，每天至少寫入一份。','【新增·備份提醒】尚未設定資料夾、需要同意寫入或寫入失敗時，畫面上方會以黃色提醒說明原因。手機不會出現。','【新增·備份核對】寫入後會讀回檔案核對員工人數，對得上才顯示成功。員工資料尚未載入時不寫入，避免蓋掉好的備份。','【調整】設定備份資料夾與備份到資料夾限老闆操作。','【未改】薪資計算、班表資料、還原功能都沒有變動。Google Drive 裡的舊備份檔不會被刪除。']},
 {ver:'4.9.32',build:'20261230004',date:'2026-12-30',changes:['【修正·筆電】1366 寬的筆電看不到頂列右側的「登出、改密碼」。備份、還原、說明、改密碼、登出等按鈕在較窄的螢幕收進右上角「☰ 選單」，寬螢幕維持原樣。','【修正·手機】登入框、編輯班次視窗與後面的分頁落在畫面外。現在畫面寬度會符合手機，分頁列可左右滑動，匯出、匯入、上一步收進「☰ 選單」。','【修正·看不清楚的字】薪資表頭與彈出視窗的標題改為白字；排班表、薪資計算、出勤報表的按鈕文字加深對比。','【修正·出勤報表】「多店儀表板」按鈕原本是空白的；證照提醒改為獨立一列，不再把統計卡撐出大片空白。','【未改】薪資計算、班表資料與權限都沒有變動。']},
 {ver:'4.9.31',build:'20261230003',date:'2026-12-30',changes:['【移除示範登入】登入頁的示範登入與按鈕已移除。','【修正·兼職特休折現】舊版把時薪當月薪除以 30（時薪 196 元、10 天只算 65 元）。兼職改為「時薪 × 每日工時 × 未休天數」，按「特休結算」時會多問每日工時。月薪同仁算法不變。','【舊紀錄不自動改】過去月份若已替兼職填過特休天數但沒有工時，金額維持原樣，薪資表以紅字提醒，請重新按「特休結算」補上工時。','【特休總覽、請假管理】兼職不再顯示錯誤的折現金額，改列「時薪 × 工時 × 天數」。']},
 {ver:'4.9.30',build:'20261230002',date:'2026-12-30',changes:['【2027 年法定數字】2027 年 1 月起的薪資自動改用新數字：最低工資月薪 30,900、時薪 205；勞保費率 13%（含就保 1%）；勞保、職災、健保第一級 30,900，取消 30,300 級。2026 年 12 月以前的月份重算仍用舊數字。','【時薪制】2027 年 1 月起，設定時薪低於 205 元的同仁，計薪時自動以 205 元計，薪資表會標示「設定196→最低時薪205」。設定值不會被改掉。','【修正·勞保費率】舊版薪資計算把 12.5% 寫死，在「勞健退設定」改費率不會影響薪資。現在費率集中在一張年度參數表，依薪資月份套用，設定頁只顯示。','【未改】投保薪資仍是設定多少就算多少，低於新的第一級會跳警示，請用「調整投保薪資」設定生效日 2027-01-01。']},
@@ -4659,15 +4661,15 @@ h+='<div style="background:linear-gradient(135deg,#92400e,#b45309);border-radius
 h+='</div>';
 /* ── OneDrive 資料夾備份（主力）── */
 h+='<div style="background:#f0fdfa;border:1.5px solid #5eead4;border-radius:10px;padding:12px 14px;margin-bottom:16px">';
-h+='<div style="font-size:13px;font-weight:800;color:#0f766e;margin-bottom:6px">☁️ OneDrive 資料夾備份（建議主力）</div>';
+h+='<div style="font-size:13px;font-weight:800;color:#0f766e;margin-bottom:6px">☁️ OneDrive 資料夾備份（主要備份）</div>';
 h+='<div style="font-size:12px;color:#134e4a;line-height:1.8;margin-bottom:10px">'
- + (obName? '目前資料夾：<b>'+obName+'</b>' : '<b style="color:#b45309">⚠ 尚未設定</b>　Google Drive 容量已滿，原本的雲端備份自 2026-07-26 起已失效，請改用此方式')
+ + (obName? '目前資料夾：<b>'+obName+'</b>' : '<b style="color:#b45309">⚠ 尚未設定</b>　自動備份不會執行，請先設定')
  + '<br>檔案寫進 OneDrive 資料夾後會自動同步上雲，不佔用瀏覽器儲存空間。</div>';
 h+='<div style="display:flex;gap:8px;flex-wrap:wrap">';
 h+='<button class="btn" style="background:#0f766e;color:#fff;border-color:#0f766e" onclick="obPickDir()">📁 '+(obName?'變更':'設定')+'備份資料夾</button>';
 h+='<button class="btn" onclick="obBackupNowHR()">📸 立即備份到資料夾</button>';
 h+='</div>';
-h+='<div style="font-size:11px;color:#5f8a86;margin-top:8px">每 8 小時自動寫入一份。瀏覽器安全機制：每次重開分頁後首次寫入需按一下確認。</div>';
+h+='<div style="font-size:11px;color:#5f8a86;margin-top:8px">老闆登入後自動寫入，每天至少一份。瀏覽器詢問時請選「每次造訪時都允許」，之後就不必每天按。</div>';
 h+='</div>';
 
 h+='<div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:8px">📥 手動備份</div>';
@@ -5343,8 +5345,7 @@ function migratePasswords(){var migrated=0;userAccounts.forEach(function(a){
 
 
 /* ═══════════ OneDrive 資料夾備份（v3.89.0）═══════════
- * 為什麼要做：原本的雲端備份走 Google Drive，但容量已滿，
- *   自 2026-07-26 起備份靜默失敗（doGDU 的錯誤只印在 console）。
+ * [v4.9.33] 取代 Google Drive，成為唯一的自動檔案備份。
  * 原理：OneDrive 資料夾就在本機，檔案寫進去即自動同步上雲。
  *   用 File System Access API 取得資料夾控制權（handle 存 IndexedDB 可重複使用），
  *   不需要 Azure 應用註冊，也不佔用 localStorage 配額。
@@ -5363,14 +5364,15 @@ function _obGet(){return _obIdb().then(function(d){return new Promise(function(r
 
 function obSupported(){return typeof window.showDirectoryPicker==='function'}
 
-function obPickDir(){
+function obPickDir(){ if(true){alert('測試版：已停用資料夾備份');return} /* 與正式版同網域，避免改到正式設定 */
+  if(!requireRole('boss','設定備份資料夾'))return;
   if(!obSupported()){alert('此瀏覽器不支援資料夾備份\n\n請使用 Chrome 或 Edge');return}
   window.showDirectoryPicker({mode:'readwrite'}).then(function(dir){
     return _obPut(dir).then(function(){
       localStorage.setItem('hm_hrob_name',dir.name);
       logAudit('設定','設定備份資料夾 '+dir.name);
-      alert('✅ 已設定備份資料夾：'+dir.name+'\n\n之後每 8 小時自動寫入一份備份。\n若這是 OneDrive 底下的資料夾，檔案會自動同步上雲。');
-      renderAll();
+      localStorage.removeItem('hm_hrob_skip');
+      return obBackupNowHR();
     });
   }).catch(function(e){ if(e && e.name!=='AbortError') alert('設定失敗：'+e.message) });
 }
@@ -5379,6 +5381,7 @@ function obPickDir(){
 function obWriteHR(silent){ if(true) return Promise.resolve({ok:false,reason:'測試版：已停用資料夾備份'});
   return _obGet().then(function(dir){
     if(!dir) return {ok:false,reason:'尚未設定備份資料夾'};
+    if(!staff||!staff.length) return {ok:false,reason:'員工資料尚未載入，為避免蓋掉好的備份，這次沒有寫入'};
     return dir.queryPermission({mode:'readwrite'}).then(function(p){
       if(p==='granted') return 'granted';
       if(silent) return 'skip';
@@ -5396,9 +5399,14 @@ function obWriteHR(silent){ if(true) return Promise.resolve({ok:false,reason:'�
       var fn='人資系統_備份_'+n.getFullYear()+z(n.getMonth()+1)+z(n.getDate())+'.json';
       return dir.getFileHandle(fn,{create:true}).then(function(fh){
         return fh.createWritable().then(function(w){
-          return w.write(JSON.stringify(payload)).then(function(){ return w.close() }).then(function(){
-            localStorage.setItem('hm_hrob_last',new Date().toISOString());
-            return {ok:true,name:fn};
+          return w.write(JSON.stringify(payload)).then(function(){ return w.close() });
+        }).then(function(){
+          /* [v4.9.33] 寫完把檔案讀回來核對，對得上才算備份成功 */
+          return fh.getFile().then(function(x){return x.text()}).then(function(t){
+            var b={};try{b=JSON.parse(t)}catch(e){}
+            if(b.ts!==payload.ts||!b.staff||b.staff.length!==payload.staff.length) return {ok:false,reason:'寫入後讀回的內容不一致'};
+            localStorage.setItem('hm_hrob_last',payload.ts);
+            return {ok:true,name:fn,n:b.staff.length};
           });
         });
       });
@@ -5407,16 +5415,59 @@ function obWriteHR(silent){ if(true) return Promise.resolve({ok:false,reason:'�
 }
 
 function obBackupNowHR(){
-  obWriteHR(false).then(function(r){
-    if(r.ok){ logAudit('備份','備份到資料夾 '+r.name); alert('✅ 已備份\n\n檔名：'+r.name); renderAll(); }
+  if(!requireRole('boss','備份到資料夾'))return;
+  return obWriteHR(false).then(function(r){
+    if(r.ok){ logAudit('備份','備份到資料夾 '+r.name); obHideWarn(); alert('✅ 已備份到「'+(localStorage.getItem('hm_hrob_name')||'')+'」\n\n檔名：'+r.name+'\n員工：'+r.n+' 人（已讀回核對）'); renderAll(); }
     else alert('❌ 備份失敗：'+r.reason);
   });
 }
 
+/* ── [v4.9.33] 自動備份與提醒 ──
+ * 舊做法要網頁連續開滿 8 小時才寫一次，而且沒有權限時靜靜跳過，備份停了也沒人知道。
+ * 改為：老闆登入後就檢查，今天還沒備份或距上次超過 8 小時就寫入；做不到就在畫面上方說明原因。 */
+var _obT0=Date.now(),_obBusy=false,_obNext=0,_obSnooze=0;
+function obHideWarn(){var d=document.getElementById('ob-warn');if(d){d.style.display='none';d.innerHTML=''}}
+function obWarn(msg,btn,act,skip){
+  var d=document.getElementById('ob-warn');if(!d||Date.now()<_obSnooze)return;
+  var last=localStorage.getItem('hm_hrob_last');
+  var h='<span>⚠ '+sanTxt(msg)+'　上次成功：'+(last&&!isNaN(new Date(last))?new Date(last).toLocaleString('zh-TW'):'沒有紀錄')+'</span>';
+  var B=function(t,f,main){return '<button onclick="'+f+'" style="padding:8px 14px;border-radius:8px;border:1px solid #92400e;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;background:'+(main?'#92400e;color:#fff':'#fff;color:#92400e')+'">'+t+'</button>'};
+  h+=B(btn,act,1)+B('稍後再說','obLater()');if(skip)h+=B('這台電腦不負責備份','obSkip()');
+  d.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fef3c7;color:#78350f;padding:10px 16px;font-size:14px;line-height:1.6;border-bottom:2px solid #d97706';
+  if(d.innerHTML!==h)d.innerHTML=h;
+}
+function obLater(){_obSnooze=Date.now()+4*3600000;obHideWarn()}
+function obSkip(){if(!confirm('這台電腦以後不再提醒備份。\n\n請確認有另一台電腦每天會開人資系統並負責備份。\n之後可在「💾 備份」重新設定資料夾。'))return;localStorage.setItem('hm_hrob_skip','1');obHideWarn()}
+function obDue(now){
+  var last=localStorage.getItem('hm_hrob_last'),t=last?new Date(last):null;
+  if(!t||isNaN(t)||t>now)return true;
+  return hmDate(t)!==hmDate(now)||now-t>=8*3600000;
+}
+function obAuto(){ if(true) return Promise.resolve(); /* 測試版停用 */
+  if(!isBoss()||(typeof isDemo!=='undefined'&&isDemo)){obHideWarn();return Promise.resolve()}
+  /* 手機與不支援的瀏覽器無法寫資料夾，不提醒 */
+  if(!obSupported()||_obBusy||Date.now()<_obNext)return Promise.resolve();
+  _obBusy=true;
+  return _obGet().then(function(dir){
+    if(!dir){if(!localStorage.getItem('hm_hrob_skip'))obWarn('這台電腦尚未設定 OneDrive 備份資料夾。','設定資料夾','obPickDir()',1);return}
+    if(!obDue(new Date())){obHideWarn();return}
+    return dir.queryPermission({mode:'readwrite'}).then(function(p){
+      if(p!=='granted'){obWarn('今天的備份還沒完成，瀏覽器需要您同意寫入「'+dir.name+'」。','立即備份','obBackupNowHR()');return}
+      /* 等雲端資料到齊才寫，避免把舊的本機暫存當成最新備份 */
+      if(!db||!_acctReady||Date.now()-_obT0<30000){if(Date.now()-_obT0>300000)obWarn('尚未連上雲端，今天的備份還沒完成。','立即備份','obBackupNowHR()');return}
+      var first=!localStorage.getItem('hm_hrob_last')||hmDate(new Date(localStorage.getItem('hm_hrob_last')))!==hmDate();
+      return obWriteHR(true).then(function(r){
+        if(r.ok){obHideWarn();if(first)logAudit('備份','自動備份到資料夾 '+r.name)}
+        else{_obNext=Date.now()+600000;obWarn('自動備份失敗（'+r.reason+'）。','立即備份','obBackupNowHR()')}
+      });
+    });
+  }).catch(function(e){obWarn('自動備份失敗（'+((e&&e.message)||e)+'）。','重新設定資料夾','obPickDir()')}).then(function(){_obBusy=false});
+}
+setTimeout(obAuto,35000);setInterval(obAuto,60000);
+
 var AUTO_BACKUP_DEFAULT={target:'cloud',freq:8};
 function initAutoBackupDefault(){var setting=localStorage.getItem('hm_autobackup');if(!setting){localStorage.setItem('hm_autobackup',JSON.stringify(AUTO_BACKUP_DEFAULT));setting=JSON.stringify(AUTO_BACKUP_DEFAULT)}try{var cfg=JSON.parse(setting);if(cfg.freq>0){var ms=cfg.freq*3600000;autoBackupInterval=setInterval(function(){
-  /* 資料夾備份優先（Google Drive 容量已滿，不再依賴它） */
-  try{ obWriteHR(true).then(function(r){ if(r&&r.ok) console.log('[備份] 已寫入資料夾 '+r.name) }) }catch(e){}
+  /* 資料夾備份改由 obAuto 負責 */
   if(cfg.target==='cloud'||cfg.target==='both'){if(db)fbFullBackup()}
   if(cfg.target==='local'||cfg.target==='both'){autoBackup()}
 },ms);console.log('Auto backup: every '+cfg.freq+'h to '+cfg.target)}}catch(e){}}
@@ -6150,10 +6201,9 @@ function clearSchedCell(){
   },true);
 })();
 window.addEventListener('beforeunload',function(){try{window._suppressCloudWrite=true;saveLastState();save()}catch(e){}});
-;(function(){try{if(!('BroadcastChannel'in window))return;var ch=new BroadcastChannel('haomin_hr_tabs');var _tid=Math.random();ch.onmessage=function(ev){if(!ev.data||ev.data.id===_tid)return;if(ev.data.t==='hi'){showMultiTabWarn();ch.postMessage({t:'yo',id:_tid})}else if(ev.data.t==='yo'){showMultiTabWarn()}};ch.postMessage({t:'hi',id:_tid})}catch(e){}})();function showMultiTabWarn(){if(document.getElementById('multitab-warn'))return;var d=document.createElement('div');d.id='multitab-warn';d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;text-align:center;padding:8px 12px;font-size:13px;font-weight:700;line-height:1.5';d.innerHTML='\u26a0 \u5075\u6e2c\u5230\u591a\u500b\u300c\u597d\u6d3a\u4eba\u8cc7\u300d\u5206\u9801\u540c\u6642\u958b\u555f\uff0c\u8acb\u53ea\u5728\u4e00\u500b\u5206\u9801\u7de8\u8f2f\u6392\u73ed\uff0c\u907f\u514d\u95dc\u9589\u5176\u4ed6\u5206\u9801\u6642\u8986\u84cb\u8cc7\u6599\u3002 <span style="text-decoration:underline;cursor:pointer" onclick="this.parentNode.remove()">\u77e5\u9053\u4e86</span>'+'';document.body.appendChild(d)}function autoGDBackup(){} function autoGDBackup__test_disabled(){if(!isBoss()||!_gdAT)return;var l=localStorage.getItem('hm_lastGDB');var today=hmDate();if(l&&l.substring(0,10)===today)return;doGDU()}
+;(function(){try{if(!('BroadcastChannel'in window))return;var ch=new BroadcastChannel('haomin_hr_tabs');var _tid=Math.random();ch.onmessage=function(ev){if(!ev.data||ev.data.id===_tid)return;if(ev.data.t==='hi'){showMultiTabWarn();ch.postMessage({t:'yo',id:_tid})}else if(ev.data.t==='yo'){showMultiTabWarn()}};ch.postMessage({t:'hi',id:_tid})}catch(e){}})();function showMultiTabWarn(){if(document.getElementById('multitab-warn'))return;var d=document.createElement('div');d.id='multitab-warn';d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;text-align:center;padding:8px 12px;font-size:13px;font-weight:700;line-height:1.5';d.innerHTML='\u26a0 \u5075\u6e2c\u5230\u591a\u500b\u300c\u597d\u6d3a\u4eba\u8cc7\u300d\u5206\u9801\u540c\u6642\u958b\u555f\uff0c\u8acb\u53ea\u5728\u4e00\u500b\u5206\u9801\u7de8\u8f2f\u6392\u73ed\uff0c\u907f\u514d\u95dc\u9589\u5176\u4ed6\u5206\u9801\u6642\u8986\u84cb\u8cc7\u6599\u3002 <span style="text-decoration:underline;cursor:pointer" onclick="this.parentNode.remove()">\u77e5\u9053\u4e86</span>'+'';document.body.appendChild(d)}
 
-// GDRIVE BACKUP
-var GD_CLIENT_ID='48292281688-gr3cu08uu4ib7i9ebdl62pl40ej0ojt7.apps.googleusercontent.com';var _gdTC=null,_gdAT=null,_gdManual=false;function initGDB(){if(typeof google==='undefined'||!google.accounts)return;_gdTC=google.accounts.oauth2.initTokenClient({client_id:GD_CLIENT_ID,scope:'https://www.googleapis.com/auth/drive.file',callback:function(r){if(r.error){alert('⚠ Google Drive 授權失敗\n\n請重新點「📥 雲端備份」授權');_gdManual=false;return}_gdAT=r.access_token;if(_gdManual){_gdManual=false;doGDU()}else{autoGDBackup()}}})}function doGDU(){ if(true){alert('測試版：已停用 Google Drive 備份');return}if(!_gdAT)return;var n=new Date();var fn='好洺備份_'+n.getFullYear()+pad(n.getMonth()+1)+pad(n.getDate())+'.json';var d=JSON.stringify({v:SYS_VERSION,dt:n.toISOString(),staff:staff,sched:sched,leaveRecords:leaveRecords,payHistory:payHistory,punchRecords:punchRecords,otRecords:otRecords,userAccounts:userAccounts,posChanges:posChanges,auditLog:auditLog,SAL:SAL,INS:INS,rev:rev,salItems:salItems,roleGrades:roleGrades,storeHours:storeHours,attendRule:attendRule});var b=new Blob([d],{type:'application/json'});var m={name:fn,mimeType:'application/json'};var f=new FormData();f.append('metadata',new Blob([JSON.stringify(m)],{type:'application/json'}));f.append('file',b);fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{'Authorization':'Bearer '+_gdAT},body:f}).then(function(r){return r.json()}).then(function(x){if(x.id){logAudit('備份','GDrive '+fn);localStorage.setItem('hm_lastGDB',n.toISOString());var btn=document.getElementById('btn-gdbackup');if(btn)btn.textContent='✅ 已備份'}else{alert('⚠ Google Drive 備份失敗\n\n'+(x.error?x.error.message:'未知錯誤')+'\n\n請重試或檢查 Google Cloud 設定')}}).catch(function(e){alert('\u26a0 Google Drive \u5099\u4efd\u5931\u6557\n\n'+e.message+'\n\n\u96f2\u7aef\u8cc7\u6599\u5eab\u4e0d\u53d7\u5f71\u97ff\uff0c\u53ea\u662f\u9019\u6b21\u7684 Drive \u5099\u4efd\u6a94\u6c92\u4e0a\u50b3\u6210\u529f\u3002')})}function chkBkRemind(){if(!isBoss())return;var l=localStorage.getItem('hm_lastGDB');var n=new Date();var today=hmDate(n);if(l&&l.substring(0,10)===today)return;if(_gdTC){_gdTC.requestAccessToken({prompt:''})}}setTimeout(initGDB,3000);setTimeout(chkBkRemind,5000);setTimeout(function(){var b=document.getElementById('btn-gdbackup');if(!b)return;var l=localStorage.getItem('hm_lastGDB');if(l&&l.substring(0,10)===hmDate()){b.textContent='✅ 已備份'}else if(l){b.textContent='📥 備份('+l.substring(5,10)+')'}},4000);
+/* [v4.9.33] Google Drive 備份已移除，改由 OneDrive 資料夾備份（obAuto）負責。 */
 
 var _skipSchedSnapshot=false;
 
