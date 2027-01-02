@@ -1,0 +1,13 @@
+{
+  "name": "haomin-hr-functions-test",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "cd .. && functions-test/node_modules/.bin/firebase emulators:exec --config firebase.test.json --project demo-hr-login --only functions,firestore,auth \"node functions-test/login.test.mjs\""
+  },
+  "devDependencies": {
+    "firebase": "^12.0.0",
+    "firebase-admin": "^12.7.0",
+    "firebase-tools": "15.40.0"
+  }
+}

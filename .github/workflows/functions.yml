@@ -1,21 +1,26 @@
-# 伺服器登入函式：PR 時自動跑測試（用假資料，不連線）。
+# 伺服器登入函式：PR 時在模擬器跑測試（虛構資料，不連正式專案）。
 # 部署改在 Google Cloud Shell 執行 functions/deploy.sh，
 # GitHub 上不存放任何 Google 金鑰。
 name: 伺服器函式
 on:
   pull_request:
-    paths: ['functions/**', 'firebase.json']
+    # index.html 也要觸發：函式的密碼雜湊必須與它完全相同
+    paths: ['functions/**', 'functions-test/**', 'firebase.json', 'firebase.test.json', 'index.html', '.github/workflows/functions.yml']
 permissions:
   contents: read
 jobs:
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    defaults: { run: { working-directory: functions } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 24 }
       - run: npm ci --ignore-scripts
-      - run: npm test
+        working-directory: functions
+      - run: npm ci --ignore-scripts
+        working-directory: functions-test
+      - name: 在模擬器測試（需要 Java 21）
+        run: JAVA_HOME="$JAVA_HOME_21_X64" PATH="$JAVA_HOME_21_X64/bin:$PATH" npm test
+        working-directory: functions-test
