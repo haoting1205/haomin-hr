@@ -67,7 +67,7 @@ await db.doc('prod_employees/E1').set({ store: '虛構一店' });
 let r, c;
 
 section('密碼格式');
-chk(['_hashLegacy', '_hashStrong'].every(f => grab(html, f) === grab(server, f)), '函式的雜湊程式與 index.html 完全相同');
+chk(['_hashLegacy', '_hashStrong', '_twToday', '_hasLeft'].every(f => grab(html, f) === grab(server, f)), '函式的雜湊與離職日程式與 index.html 完全相同');
 r = await login('boss', P.boss); chk(r.ok, '新格式（hm2$）正確密碼可登入', r);
 chk(r.ok && !('pass' in r.d) && !JSON.stringify(r.d).includes('hm2$'), '回傳內容不含密碼');
 r = await login('boss', P.boss + 'x'); chk(r.code === 'unauthenticated', '新格式密碼錯誤被拒', r);
@@ -138,6 +138,35 @@ const count = code => many.filter(x => x.code === code).length;
 chk(count('unauthenticated') === 5 && count('resource-exhausted') === 15, '同時送出 20 次錯誤密碼，只有 5 次被比對，其餘被鎖定', many.map(x => x.code));
 chk(await logs('locked') > 0 && await logs('bad_credentials') > 0 && await logs('disabled') > 0 && await logs('no_access') > 0
   && !(await db.collection('auth_log').where('ok', '==', true).limit(1).get()).empty, '成功與各種失敗都有登入紀錄');
+
+section('離職日');
+const hasLeft = new Function(grab(server, '_twToday') + grab(server, '_hasLeft') + ';return _hasLeft')();
+const T = '2027-03-10';
+chk([['', false], [undefined, false], ['2027-03-09', true], [T, false], ['2027-03-11', false], ['2027/3/9', true], ['2027/3/10', false], ['116-03-09', true], ['116/03/11', false], ['已離職', true]]
+  .every(([d, want]) => hasLeft(d, T) === want), '各種日期寫法：前一天已離職，當天與未來未離職，看不懂視為已離職');
+const realNow = Date.now, twAt = iso => { Date.now = () => Date.parse(iso); try { return hasLeft(T); } finally { Date.now = realNow; } };
+chk(!twAt('2027-03-10T15:59:59Z') && twAt('2027-03-10T16:00:00Z'), '以台灣午夜換日，不看伺服器時區');
+const day = n => new Date(Date.now() + 288e5 + n * 864e5).toISOString().slice(0, 10);
+const setLeave = (id, leave_date) => db.doc('prod_employees/' + id).set({ store: '虛構一店', leave_date });
+const leaver = { user: 't201', pass: strong(P.staff, 't201'), role: '店長', empId: 'L1', access: { fd: true } };
+await setAccounts([{ ...acc.boss, empId: 'L1' }, leaver, { ...leaver, user: 't202', pass: strong(P.staff, 't202'), empId: 'a/b' }]);
+await clearLocks();
+await setLeave('L1', day(-1));
+r = await login('t201', P.staff); chk(r.code === 'unauthenticated' && r.msg === '帳號或密碼錯誤', '離職日已過、帳號未停用：被拒，不透露原因', r);
+chk(await logs('left') === 1, '登入紀錄註明離職');
+r = await login('boss', P.boss); chk(r.ok, 'boss 主帳號不受離職日影響', r);
+r = await login('t202', P.staff); chk(r.ok && r.d.store === '', '員工編號不合法時視為未綁定，不會出錯', r);
+await setLeave('L1', day(0)); r = await login('t201', P.staff); chk(r.ok, '離職日當天仍可登入', r);
+await setLeave('L1', day(1)); r = await login('t201', P.staff); chk(r.ok && r.d.store === '虛構一店', '離職日在未來仍可登入', r);
+let lu = await signIn(r);
+c = await check('fd'); chk(c.ok && c.d.active, '登入中、離職日未到：有效', c);
+await new Promise(s => setTimeout(s, 1100));
+await setLeave('L1', day(-1));
+c = await check('fd'); chk(c.ok && !c.d.active && c.d.reason === 'disabled', '登入中、離職日已過：hrCheck 回覆已停用', c);
+chk(await admin.auth().verifyIdToken(await lu.getIdToken(), true).then(() => false, e => e.code === 'auth/id-token-revoked'), '並撤銷登入');
+await new Promise(s => setTimeout(s, 1100));
+await setLeave('L1', ''); r = await login('t201', P.staff); chk(r.ok, '離職日清空後恢復登入', r);
+await setAccounts(Object.values(acc));
 
 section('hrCheck：登入後確認帳號狀態');
 await signOut(auth);
