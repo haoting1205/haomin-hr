@@ -1,0 +1,11 @@
+{
+  "functions": [{ "source": "functions", "codebase": "hr", "runtime": "nodejs24" }],
+  "firestore": { "rules": "functions-test/firestore.test.rules" },
+  "emulators": {
+    "functions": { "host": "127.0.0.1", "port": 5001 },
+    "firestore": { "host": "127.0.0.1", "port": 8080 },
+    "auth": { "host": "127.0.0.1", "port": 9099 },
+    "ui": { "enabled": false },
+    "singleProjectMode": true
+  }
+}
