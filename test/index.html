@@ -1394,11 +1394,12 @@ function requireRole(level,what){
     try{logAudit('\u6b0a\u9650\u651d\u622a',what+'\uff08'+((curUser&&curUser.role)||'\u672a\u767b\u5165')+'\uff09')}catch(_e){}}
   return ok;
 }
-var SYS_VERSION='4.9.33';
-var SYS_BUILD='20270102001';
+var SYS_VERSION='4.9.34';
+var SYS_BUILD='20270102002';
 function renderVersionLabels(){try{var v='v'+SYS_VERSION;var b=document.getElementById('btn-ver');if(b)b.textContent=v;var l=document.getElementById('login-ver');if(l)l.textContent=v;var s=document.getElementById('sop-ver');if(s)s.textContent=v+' | Build '+SYS_BUILD}catch(e){}}
 renderVersionLabels();
 var SYS_CHANGELOG=[
+{ver:'4.9.34',build:'20270102002',date:'2027-01-02',changes:['【修正·備份只有一個月班表】OneDrive 備份原本只含畫面上那個月的班表與營業額，現在會納入雲端全部月份；讀不到時不寫入並說明原因。','【新增·分月還原】還原時列出備份內的月份並再次確認，先下載目前內容當退路，再寫回雲端並讀回核對。其他月份不變。','【修正·舊備份還原到錯的月份】舊備份檔的班表與營業額會依日期歸到正確月份。','【補齊備份】每日註記與支援津貼一併備份與還原。','【未改】薪資計算與排班操作都沒有變動。']},
 {ver:'4.9.33',build:'20270102001',date:'2027-01-02',changes:['【備份改用 OneDrive】不再上傳 Google Drive，也不再跳出 Google 登入。自動備份改為寫入您指定的 OneDrive 資料夾。','【修正·備份停了沒人知道】舊版要網頁連續開滿 8 小時才寫入，而且沒有權限時直接跳過。現在老闆登入後就會檢查，每天至少寫入一份。','【新增·備份提醒】尚未設定資料夾、需要同意寫入或寫入失敗時，畫面上方會以黃色提醒說明原因。手機不會出現。','【新增·備份核對】寫入後會讀回檔案核對員工人數，對得上才顯示成功。員工資料尚未載入時不寫入，避免蓋掉好的備份。','【調整】設定備份資料夾與備份到資料夾限老闆操作。','【未改】薪資計算、班表資料、還原功能都沒有變動。Google Drive 裡的舊備份檔不會被刪除。']},
 {ver:'4.9.32',build:'20261230004',date:'2026-12-30',changes:['【修正·筆電】1366 寬的筆電看不到頂列右側的「登出、改密碼」。備份、還原、說明、改密碼、登出等按鈕在較窄的螢幕收進右上角「☰ 選單」，寬螢幕維持原樣。','【修正·手機】登入框、編輯班次視窗與後面的分頁落在畫面外。現在畫面寬度會符合手機，分頁列可左右滑動，匯出、匯入、上一步收進「☰ 選單」。','【修正·看不清楚的字】薪資表頭與彈出視窗的標題改為白字；排班表、薪資計算、出勤報表的按鈕文字加深對比。','【修正·出勤報表】「多店儀表板」按鈕原本是空白的；證照提醒改為獨立一列，不再把統計卡撐出大片空白。','【未改】薪資計算、班表資料與權限都沒有變動。']},
 {ver:'4.9.31',build:'20261230003',date:'2026-12-30',changes:['【移除示範登入】登入頁的示範登入與按鈕已移除。','【修正·兼職特休折現】舊版把時薪當月薪除以 30（時薪 196 元、10 天只算 65 元）。兼職改為「時薪 × 每日工時 × 未休天數」，按「特休結算」時會多問每日工時。月薪同仁算法不變。','【舊紀錄不自動改】過去月份若已替兼職填過特休天數但沒有工時，金額維持原樣，薪資表以紅字提醒，請重新按「特休結算」補上工時。','【特休總覽、請假管理】兼職不再顯示錯誤的折現金額，改列「時薪 × 工時 × 天數」。']},
@@ -4402,7 +4403,7 @@ function renderRiskAnalysis(){var h='<div style="font-size:14px;font-weight:700;
 function renderForecast(){var yr=(curY+1911);var monthlyRev=[];var monthlyStaff=[];for(var m=1;m<=12;m++){var mk2=yr+'-'+pad(m);var mRev=0;if(m===curM){var D=days();for(var d=1;d<=D;d++)mRev+=revTotal(dk(d))}monthlyRev.push(mRev);var mStaff=0;if(payHistory[mk2])mStaff=Object.keys(payHistory[mk2]).length;monthlyStaff.push(mStaff||staff.filter(function(e){return!e.leave_date}).length)}var avgRevPerPerson=0;var validMonths=0;for(var i=0;i<12;i++){if(monthlyRev[i]>0&&monthlyStaff[i]>0){avgRevPerPerson+=monthlyRev[i]/monthlyStaff[i];validMonths++}}if(validMonths>0)avgRevPerPerson/=validMonths;var h='<div style="font-size:14px;font-weight:700;color:var(--navy);margin-bottom:10px">📊 人力需求預估</div>';h+='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px">';h+='<div style="text-align:center;padding:12px;background:var(--gray1);border-radius:8px"><div style="font-size:11px;color:var(--gray5)">目前在職</div><div style="font-size:22px;font-weight:700;color:var(--navy);font-family:monospace">'+staff.filter(function(e){return!e.leave_date}).length+'</div></div>';h+='<div style="text-align:center;padding:12px;background:var(--gray1);border-radius:8px"><div style="font-size:11px;color:var(--gray5)">人均產能/月</div><div style="font-size:22px;font-weight:700;color:#0369a1;font-family:monospace">'+(avgRevPerPerson>0?fM(Math.round(avgRevPerPerson)):'─')+'</div></div>';var targetRev=monthlyRev[curM-1]||0;var neededStaff=avgRevPerPerson>0?Math.ceil(targetRev/avgRevPerPerson):0;h+='<div style="text-align:center;padding:12px;background:'+(neededStaff>staff.filter(function(e){return!e.leave_date}).length?'#fee2e2':'#dcfce7')+';border-radius:8px"><div style="font-size:11px;color:var(--gray5)">建議人力</div><div style="font-size:22px;font-weight:700;color:'+(neededStaff>staff.filter(function(e){return!e.leave_date}).length?'#991b1b':'#166534')+';font-family:monospace">'+(neededStaff||'─')+'</div></div>';h+='</div>';if(avgRevPerPerson>0){var diff2=neededStaff-staff.filter(function(e){return!e.leave_date}).length;if(diff2>0)h+='<div style="padding:10px 12px;background:#fee2e2;border:1px solid #991b1b;border-radius:8px;font-size:12px;color:#991b1b;font-weight:700">⚠ 建議增聘 '+diff2+' 人以維持服務品質</div>';else h+='<div style="padding:10px 12px;background:#dcfce7;border:1px solid #166534;border-radius:8px;font-size:12px;color:#166534;font-weight:700">✅ 目前人力充足</div>'}else{h+='<div style="padding:10px 12px;background:var(--gray1);border-radius:8px;font-size:12px;color:var(--gray4)">請輸入營業額資料以進行人力預估</div>'}return h}
 
 
-function restoreBackup(input){if(!requireRole('boss','從備份檔還原')){input.value='';return}var file=input.files[0];if(!file){return}if(!confirm('⚠ 確定要還原備份？\n\n還原後將覆蓋目前所有資料！\n\n檔案：'+file.name+'\n大小：'+Math.round(file.size/1024)+'KB\n\n建議先下載目前資料備份再進行還原。')){input.value='';return}var reader=new FileReader();reader.onload=function(ev){try{var raw=ev.target.result;var data=null;try{data=JSON.parse(raw)}catch(e1){try{data=decData(raw)}catch(e2){alert('❌ 檔案格式錯誤，無法還原');input.value='';return}}if(!data||typeof data!=='object'){alert('❌ 無效的備份檔案');input.value='';return}var keys=Object.keys(data);if(keys.indexOf('s')<0&&keys.indexOf('staff')<0){alert('❌ 此檔案不是人資系統備份');input.value='';return}localStorage.setItem('hrData',raw);if(!data.s&&data.sched)data.s=data.sched;/* [v4.9.25] 相容舊版資料夾備份(sched 鍵) */if(!data.r&&data.rev)data.r=data.rev;if(data.s)sched=data.s;if(data.r){rev=data.r;migrateRev()}if(data.sal)Object.assign(SAL,data.sal);if(data.ins)Object.assign(INS,data.ins);if(data.staff&&data.staff.length)staff=sanStaffList(data.staff);/* [FIX·資安] 還原備份淨化 */if(data.salItems)salItems=data.salItems;if(data.customPay)customPay=data.customPay;if(data.payNotes)payNotes=data.payNotes;if(data.roleGrades)roleGrades=data.roleGrades;if(data.schedSal)schedSal=data.schedSal;if(data.storeSupport)storeSupport=data.storeSupport;if(data.staffNeed){staffNeed=data.staffNeed;if(db&&!isDemo)db.collection(fbCol('hrdata')).doc('staffNeed').set({data:staffNeed}).catch(function(e){_cloudErr(e)})}if(data.storeHours)storeHours=data.storeHours;if(data.attendRule)attendRule=data.attendRule;if(data.restOTManual)restOTManual=data.restOTManual;if(data.leaveRecords)leaveRecords=data.leaveRecords;if(data.historyLog)historyLog=data.historyLog;if(data.payHistory)payHistory=data.payHistory;if(data.leaveCarryover)leaveCarryover=data.leaveCarryover;if(data.bonusRecords)bonusRecords=data.bonusRecords;if(data.recruitRecords)recruitRecords=data.recruitRecords;if(data.punchApplies)punchApplies=data.punchApplies;if(data.auditLog)auditLog=data.auditLog;if(data.userAccounts)userAccounts=data.userAccounts;/* [v4.9.25] 補還原：打卡、加班、異動、特休額度、試用期、班表確認／鎖定 */if(data.punchRecords)punchRecords=data.punchRecords;if(data.otRecords)otRecords=data.otRecords;if(data.vacQuota)vacQuota=data.vacQuota;if(data.posChanges)posChanges=data.posChanges;if(data.storeNotes)storeNotes=data.storeNotes;if(data.preLeave)preLeave=data.preLeave;if(data.schedConfirm)schedConfirm=data.schedConfirm;if(data.schedLock)schedLock=data.schedLock;if(data.probation)probation=data.probation;if(data.probEvents)probEvents=data.probEvents;logAudit('還原','從備份檔 '+file.name+' 還原資料');loadInsInputs();loadAttendInputs();autoFillEmpNo();renderAll();alert('✅ 備份還原成功！\n\n已載入 '+staff.length+' 位員工資料\n檔案：'+file.name)}catch(err){alert('❌ 還原失敗：'+err.message)}input.value=''};reader.readAsText(file)}
+function restoreBackup(input){if(!requireRole('boss','從備份檔還原')){input.value='';return}var file=input.files[0];if(!file){return}if(!confirm('⚠ 確定要還原備份？\n\n還原後將覆蓋目前所有資料！\n\n檔案：'+file.name+'\n大小：'+Math.round(file.size/1024)+'KB\n\n建議先下載目前資料備份再進行還原。')){input.value='';return}var reader=new FileReader();reader.onload=function(ev){try{var raw=ev.target.result;var data=null;try{data=JSON.parse(raw)}catch(e1){try{data=decData(raw)}catch(e2){alert('❌ 檔案格式錯誤，無法還原');input.value='';return}}if(!data||typeof data!=='object'){alert('❌ 無效的備份檔案');input.value='';return}var keys=Object.keys(data);if(keys.indexOf('s')<0&&keys.indexOf('staff')<0&&keys.indexOf('schedMonths')<0){alert('❌ 此檔案不是人資系統備份');input.value='';return}if(!data.s&&data.sched)data.s=data.sched;/* [v4.9.25] 相容舊版資料夾備份(sched 鍵) */if(!data.r&&data.rev)data.r=data.rev;_restoreMonths(_monthsOf(data)).then(function(_mMsg){try{/* [v4.9.34] 班表與營業額改由 _restoreMonths 分月寫回 */if(data.sal)Object.assign(SAL,data.sal);if(data.ins)Object.assign(INS,data.ins);if(data.staff&&data.staff.length)staff=sanStaffList(data.staff);/* [FIX·資安] 還原備份淨化 */if(data.salItems)salItems=data.salItems;if(data.customPay)customPay=data.customPay;if(data.payNotes)payNotes=data.payNotes;if(data.roleGrades)roleGrades=data.roleGrades;if(data.schedSal)schedSal=data.schedSal;if(data.storeSupport)storeSupport=data.storeSupport;if(data.staffNeed){staffNeed=data.staffNeed;if(db&&!isDemo)db.collection(fbCol('hrdata')).doc('staffNeed').set({data:staffNeed}).catch(function(e){_cloudErr(e)})}if(data.storeHours)storeHours=data.storeHours;if(data.attendRule)attendRule=data.attendRule;if(data.restOTManual)restOTManual=data.restOTManual;if(data.leaveRecords)leaveRecords=data.leaveRecords;if(data.historyLog)historyLog=data.historyLog;if(data.payHistory)payHistory=data.payHistory;if(data.leaveCarryover)leaveCarryover=data.leaveCarryover;if(data.bonusRecords)bonusRecords=data.bonusRecords;if(data.recruitRecords)recruitRecords=data.recruitRecords;if(data.punchApplies)punchApplies=data.punchApplies;if(data.auditLog)auditLog=data.auditLog;if(data.userAccounts)userAccounts=data.userAccounts;/* [v4.9.25] 補還原：打卡、加班、異動、特休額度、試用期、班表確認／鎖定 */if(data.punchRecords)punchRecords=data.punchRecords;if(data.otRecords)otRecords=data.otRecords;if(data.vacQuota)vacQuota=data.vacQuota;if(data.posChanges)posChanges=data.posChanges;if(data.storeNotes)storeNotes=data.storeNotes;if(data.preLeave)preLeave=data.preLeave;if(data.schedConfirm)schedConfirm=data.schedConfirm;if(data.schedLock)schedLock=data.schedLock;if(data.probation)probation=data.probation;if(data.probEvents)probEvents=data.probEvents;if(data.supportPay)supportPay=data.supportPay;if(data.empDayNote){empDayNote=data.empDayNote;if(!isDemo)saveEmpDayNote()}_saveHRLocal();logAudit('還原','從備份檔 '+file.name+' 還原資料');loadInsInputs();loadAttendInputs();autoFillEmpNo();renderAll();alert((/[⚠❌]/.test(_mMsg)?'⚠ 備份只還原了一部分':'✅ 備份還原成功！')+'\n\n目前共 '+staff.length+' 位員工資料\n檔案：'+file.name+_mMsg)}catch(err){alert('❌ 還原失敗：'+err.message)}})}catch(err){alert('❌ 還原失敗：'+err.message)}input.value=''};reader.readAsText(file)}
 
 
 var _undoStack=[],_redoStack=[],_MAX_UNDO=30;
@@ -5377,6 +5378,48 @@ function obPickDir(){ if(true){alert('測試版：已停用資料夾備份');ret
   }).catch(function(e){ if(e && e.name!=='AbortError') alert('設定失敗：'+e.message) });
 }
 
+/* ── [v4.9.34] 各月班表與營業額（雲端一個月一份文件） ── */
+function _readMonths(){
+  if(!db)return Promise.reject(new Error('尚未連上雲端，讀不到各月班表'));
+  var one=function(c,label){return db.collection(fbCol(c)).get({source:'server'}).then(function(q){var o={};q.forEach(function(d){if(/^\d{4}-\d{2}$/.test(d.id))o[d.id]=(d.data()&&d.data().data)||{}});return o},function(e){throw new Error('讀不到雲端的各月'+label+'（'+((e&&(e.code||e.message))||e)+'）')})};
+  return Promise.all([one('schedules','班表'),one('revenue','營業額')]).then(function(a){return {sched:a[0],rev:a[1]}});
+}
+/* 從備份檔取出各月資料。舊檔只有一個月（s／r），依日期歸到正確月份，不會寫進畫面上的月份 */
+function _monthsOf(d){
+  var ok=function(m){var o={};Object.keys(m||{}).forEach(function(k){if(/^\d{4}-\d{2}$/.test(k)&&m[k]&&typeof m[k]==='object'&&Object.keys(m[k]).length)o[k]=m[k]});return o};
+  if(d.schedMonths||d.revMonths)return {sched:ok(d.schedMonths),rev:ok(d.revMonths)};
+  var by=function(src){var o={};Object.keys(src||{}).forEach(function(a){Object.keys(src[a]||{}).forEach(function(dk){if(!/^\d{4}-\d{2}-\d{2}$/.test(dk))return;var m=dk.slice(0,7);(o[m]=o[m]||{});(o[m][a]=o[m][a]||{})[dk]=src[a][dk]})});
+    /* 舊檔可能夾帶鄰月的零星幾天，只取天數最多的月份；若把零星資料當成整個月寫回，會洗掉那個月 */
+    var n=function(m){return Object.keys(o[m]).reduce(function(t,a){return t+Object.keys(o[m][a]).length},0)},top=Object.keys(o).sort(function(a,b){return n(b)-n(a)})[0],out={};if(top)out[top]=o[top];return out};
+  var r=d.r||{};if(Object.keys(r).some(function(k){return /^\d{4}-\d{2}-\d{2}$/.test(k)}))r={'總公司':r};
+  return {sched:by(d.s),rev:by(r)};
+}
+function _canon(x){return x&&typeof x==='object'?(Array.isArray(x)?'['+x.map(_canon).join(',')+']':'{'+Object.keys(x).sort().map(function(k){return JSON.stringify(k)+':'+_canon(x[k])}).join(',')+'}'):JSON.stringify(x)}
+function _saveFile(name,obj){var u=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));var a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},10000)}
+/* 分月寫回雲端：先下載目前的內容當退路，再以備份取代備份檔裡有的月份，最後讀回核對。回傳說明文字 */
+function _restoreMonths(mo){
+  var sk=Object.keys(mo.sched).sort(),rk=Object.keys(mo.rev).sort(),all=sk.concat(rk.filter(function(k){return sk.indexOf(k)<0})).sort();
+  if(!all.length)return Promise.resolve('');
+  if(!db||isDemo)return Promise.resolve('\n\n⚠ 尚未連上雲端，各月班表與營業額沒有還原。請連線後再還原一次。');
+  if(!confirm('這份備份含有以下月份的班表或營業額：\n'+all.join('、')+'\n\n按「確定」：雲端這些月份會改成備份的內容，其他月份不變。會先下載一份目前的內容當退路。\n按「取消」：班表與營業額維持現狀，只還原其他資料。'))return Promise.resolve('\n\n班表與營業額維持現狀，沒有還原。');
+  var z=new Date(),step='下載目前內容',done=[];
+  return _readMonths().then(function(cur){
+    _saveFile('人資系統_還原前班表營業額_'+hmDate(z).replace(/-/g,'')+'_'+pad(z.getHours())+pad(z.getMinutes())+'.json',{ts:z.toISOString(),sys:'人資系統',fmt:3,schedMonths:cur.sched,revMonths:cur.rev});
+    /* 畫面上的月份先換成備份內容，避免接下來的自動存檔又把舊班表寫回去 */
+    var mk=(curY+1911)+'-'+pad(curM);
+    if(mo.sched[mk])sched=JSON.parse(JSON.stringify(mo.sched[mk]));
+    if(mo.rev[mk]){rev=JSON.parse(JSON.stringify(mo.rev[mk]));migrateRev()}
+    var c=Promise.resolve(),put=function(col,k,data){c=c.then(function(){step=k;
+      return db.collection(fbCol(col)).doc(k).set({data:data,year:+k.slice(0,4),month:+k.slice(5,7)},{mergeFields:['data','year','month']}).then(function(){done.push(k)})})};
+    sk.forEach(function(k){put('schedules',k,mo.sched[k])});rk.forEach(function(k){put('revenue',k,mo.rev[k])});
+    return c;
+  }).then(function(){step='讀回核對';return _readMonths()}).then(function(now){
+    var bad=sk.filter(function(k){return _canon(now.sched[k])!==_canon(mo.sched[k])}).concat(rk.filter(function(k){return _canon(now.rev[k])!==_canon(mo.rev[k])}));
+    if(bad.length)return '\n\n⚠ 以下月份讀回的內容與備份不同，請逐月檢查：'+bad.filter(function(k,i){return bad.indexOf(k)===i}).join('、');
+    return '\n\n已寫回雲端並核對：班表 '+sk.length+' 個月、營業額 '+rk.length+' 個月。';
+  }).catch(function(e){return '\n\n❌ 各月班表與營業額沒有完整還原（停在：'+step+'，已寫入 '+done.length+' 份）：'+((e&&e.message)||e)+'\n請確認網路後再還原一次。'});
+}
+
 /* silent=true 時無權限就放棄，不打擾使用者 */
 function obWriteHR(silent){ if(true) return Promise.resolve({ok:false,reason:'測試版：已停用資料夾備份'});
   return _obGet().then(function(dir){
@@ -5391,24 +5434,29 @@ function obWriteHR(silent){ if(true) return Promise.resolve({ok:false,reason:'�
       /* [v4.9.25 HR-007b] 舊版只存 13 項，缺薪資設定(SAL/INS/職級/薪資項目…)；且班表用 sched 鍵，
          還原功能只認 s 鍵 → 班表還原不回來。改為：以 _hrSnapshot()（與本機快取同一份清單）為主，
          再加上打卡、加班、異動、特休額度。還原端同時相容舊檔的 sched 鍵。 */
-      var payload=Object.assign({ts:new Date().toISOString(),sys:'人資系統',ver:(typeof SYS_VERSION!=='undefined'?SYS_VERSION:''),fmt:2},
+      /* [v4.9.34] 記憶體只有畫面上那個月的班表與營業額，備份要另外讀雲端全部月份；讀不到就不寫，避免看似成功卻少資料 */
+      return _readMonths().then(function(mo){
+      if(!Object.keys(mo.sched).length&&Object.keys(sched||{}).length) return {ok:false,reason:'雲端的各月班表是空的，為避免少資料，這次沒有寫入'};
+      var payload=Object.assign({ts:new Date().toISOString(),sys:'人資系統',ver:(typeof SYS_VERSION!=='undefined'?SYS_VERSION:''),fmt:3},
         _hrSnapshot(),
         {punchRecords:punchRecords, otRecords:otRecords, vacQuota:vacQuota,
-         posChanges:(typeof posChanges!=='undefined'?posChanges:[])});
+         posChanges:(typeof posChanges!=='undefined'?posChanges:[]),
+         empDayNote:empDayNote, supportPay:supportPay, schedMonths:mo.sched, revMonths:mo.rev});
+      var txt=JSON.stringify(payload);
       var n=new Date(), z=function(x){return String(x).padStart(2,'0')};
       var fn='人資系統_備份_'+n.getFullYear()+z(n.getMonth()+1)+z(n.getDate())+'.json';
       return dir.getFileHandle(fn,{create:true}).then(function(fh){
         return fh.createWritable().then(function(w){
-          return w.write(JSON.stringify(payload)).then(function(){ return w.close() });
+          return w.write(txt).then(function(){ return w.close() });
         }).then(function(){
           /* [v4.9.33] 寫完把檔案讀回來核對，對得上才算備份成功 */
           return fh.getFile().then(function(x){return x.text()}).then(function(t){
-            var b={};try{b=JSON.parse(t)}catch(e){}
-            if(b.ts!==payload.ts||!b.staff||b.staff.length!==payload.staff.length) return {ok:false,reason:'寫入後讀回的內容不一致'};
+            if(t!==txt) return {ok:false,reason:'寫入後讀回的內容不一致'};
             localStorage.setItem('hm_hrob_last',payload.ts);
-            return {ok:true,name:fn,n:b.staff.length};
+            return {ok:true,name:fn,n:payload.staff.length,months:Object.keys(mo.sched).length};
           });
         });
+      });
       });
     });
   }).catch(function(e){ return {ok:false,reason:(e.name||'')+': '+(e.message||'')} });
@@ -5417,7 +5465,7 @@ function obWriteHR(silent){ if(true) return Promise.resolve({ok:false,reason:'�
 function obBackupNowHR(){
   if(!requireRole('boss','備份到資料夾'))return;
   return obWriteHR(false).then(function(r){
-    if(r.ok){ logAudit('備份','備份到資料夾 '+r.name); obHideWarn(); alert('✅ 已備份到「'+(localStorage.getItem('hm_hrob_name')||'')+'」\n\n檔名：'+r.name+'\n員工：'+r.n+' 人（已讀回核對）'); renderAll(); }
+    if(r.ok){ logAudit('備份','備份到資料夾 '+r.name); obHideWarn(); alert('✅ 已備份到「'+(localStorage.getItem('hm_hrob_name')||'')+'」\n\n檔名：'+r.name+'\n員工：'+r.n+' 人、班表：'+r.months+' 個月（已讀回核對）'); renderAll(); }
     else alert('❌ 備份失敗：'+r.reason);
   });
 }
