@@ -1,4 +1,4 @@
-# 人資系統：共用畫面規則測試版（第一批）
+# 人資系統：共用畫面規則測試版（第一批、第二批）
 
 依 ai-skills-hub `standards/ui/UI_RULES.md` 1.0 製作。**僅供測試，正式版 `index.html` 未修改。**
 
@@ -11,6 +11,6 @@
 ```
 python3 -I build.py ../index.html <ai-skills-hub>/standards/ui index.html
 python3 -I build.py ../index.html <ai-skills-hub>/standards/ui /tmp/old.html --plain
-node compare.js /tmp/old.html index.html
+node compare.js /tmp/old.html index.html <xlsx.full.min.js>   # PART=1／PART=2 可分段同時執行
 node check.js index.html
 ```
