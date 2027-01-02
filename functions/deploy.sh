@@ -19,24 +19,33 @@ gcloud services enable cloudfunctions.googleapis.com run.googleapis.com cloudbui
   artifactregistry.googleapis.com iamcredentials.googleapis.com compute.googleapis.com \
   firebaseextensions.googleapis.com --project "$P"
 
+ROLES=$(gcloud projects get-iam-policy "$P" --flatten='bindings[].members' \
+  --filter="bindings.members:serviceAccount:$SA" --format='value(bindings.role)')
+if ! echo "$ROLES" | grep -qxE 'roles/(editor|owner)'; then
+  echo "❌ 尚未部署：函式的執行帳戶沒有讀寫資料庫的權限。請把下面這行貼給 Claude："; echo "roles: ${ROLES:-無}"; exit 1
+fi
+
 echo "④ 讓登入函式可以簽發通行證（只能用它自己的身分簽）"
 gcloud iam service-accounts add-iam-policy-binding "$SA" --project "$P" \
   --member="serviceAccount:$SA" --role=roles/iam.serviceAccountTokenCreator --quiet >/dev/null
 
+# --force：自動設定舊映像檔的清理期限。沒有它，首次部署會在成功後仍回報錯誤而中斷
 echo "⑤ 部署（只部署 hrLogin、hrCheck，不會動資料庫規則，也不會動其他系統）"
-(cd .. && npx --yes firebase-tools@15.40.0 deploy --only functions:hr --project "$P" --non-interactive)
+(cd .. && npx --yes firebase-tools@15.40.0 deploy --only functions:hr --project "$P" --non-interactive --force)
 
-echo "⑥ 檢查有沒有正常運作（送空白資料，兩個函式都應該拒絕）"
+echo "⑥ 檢查有沒有正常運作（送空白資料與不存在的帳號，都應該被拒絕）"
 sleep 5
-check() {   # 函式名稱、預期的拒絕代碼
+check() {   # 說明、函式名稱、送出的資料、預期的拒絕代碼
   local R
-  R=$(curl -sS -m 30 -X POST -H 'Content-Type: application/json' -d '{"data":{}}' \
-    "https://asia-east1-${P}.cloudfunctions.net/$1" || true)
-  if echo "$R" | grep -q "$2"; then
-    echo "✅ $1 正常運作"
+  R=$(curl -sS -m 30 -X POST -H 'Content-Type: application/json' -d "$3" \
+    "https://asia-east1-${P}.cloudfunctions.net/$2" || true)
+  if echo "$R" | grep -q "\"$4\""; then
+    echo "✅ $1"
   else
-    echo "❌ $1 部署了但回應不正常，請把下面這行貼給 Claude："; echo "$R" | head -c 600; exit 1
+    echo "❌ $1：回應不正常，請把下面這行貼給 Claude："; echo "$R" | head -c 600; exit 1
   fi
 }
-check hrLogin INVALID_ARGUMENT
-check hrCheck UNAUTHENTICATED
+check "hrLogin 已啟動" hrLogin '{"data":{}}' INVALID_ARGUMENT
+check "hrCheck 已啟動" hrCheck '{"data":{}}' UNAUTHENTICATED
+check "hrLogin 可讀寫資料庫" hrLogin "{\"data\":{\"user\":\"deploycheck$(date +%s)\",\"pass\":\"x\"}}" UNAUTHENTICATED
+echo "✅ 部署完成。請再登入一次人資系統，確認可以正常使用"

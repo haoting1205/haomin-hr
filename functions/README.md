@@ -39,9 +39,12 @@ cd ../functions-test && npm ci && npm test
 1. 用專案擁有者的 Google 帳號打開 https://shell.cloud.google.com
 2. 貼上：
    ```
-   git clone https://github.com/haoting1205/haomin-hr && bash haomin-hr/functions/deploy.sh
+   D=$(mktemp -d) && git clone -q https://github.com/haoting1205/haomin-hr "$D" && bash "$D/functions/deploy.sh"
    ```
-3. 跳出授權視窗按「授權」，最後兩個函式都顯示 ✅ 就完成
+3. 跳出授權視窗按「授權」，最後看到「✅ 部署完成」就完成
+4. 登入一次人資系統；Firestore 的 `auth_log` 最新一筆為 `ok: true`，表示通行證簽發正常
+
+部署檢查會在 `auth_log`、`auth_lockouts` 各留下一筆 `deploycheck` 開頭的測試紀錄。
 
 回頭路：Firebase 主控台 → Functions → 刪除 hrLogin、hrCheck。人資系統會自動退回原本的登入方式。
 
