@@ -56,7 +56,6 @@ button.bar-btn{display:inline-flex;align-items:center;justify-content:center}.ba
  .tab:hover{color:#fff!important}
  #dl-menu{left:calc(var(--side) + 6px)!important;top:auto!important;bottom:10px!important}
  #hm-bottom{display:none!important}
- .sched-bar .hm-seg,.payroll-header .hm-seg{display:none}
 }
 @media(max-width:1100px){
  body{padding-bottom:72px}
@@ -83,10 +82,6 @@ button.bar-btn{display:inline-flex;align-items:center;justify-content:center}.ba
 #hide-left-wrap{min-height:44px;color:var(--ink)!important;font-size:17px!important;opacity:1!important}#hide-left-wrap span{font-size:17px!important}
 .hm-groups{display:flex;flex-wrap:wrap;gap:10px 22px}.hm-glabel{color:var(--sub);font-size:16px}
 #sched-lock-banner{background:#ffe7a6!important;color:#24252a!important;border:0!important;margin:0 20px 12px!important;font-size:17px!important}
-.hm-seg{display:flex;gap:4px;background:#1c1e21;border-radius:14px;padding:5px;margin-bottom:12px}
-.hm-seg button{flex:1 1 auto;border:0;min-height:48px;font-size:16px;border-radius:10px;background:transparent;color:var(--ink);padding:0 4px;background:transparent!important;box-shadow:none!important;padding:0 2px!important}
-.hm-seg button.on{box-shadow:inset 0 -4px 0 var(--y)!important;font-weight:700!important;background:#36383e!important}
-@media(max-width:1100px){.hm-group{display:none}.hm-group.on{display:grid;grid-template-columns:1fr 1fr;width:100%}.hm-glabel{display:none}.hm-group .bar-btn{width:100%;justify-content:center;white-space:normal}}
 /* 表格：紙張 */
 .panel{animation:none!important}
 .wrap{padding:0!important;margin:0 20px 20px;max-height:calc(100dvh - 84px)!important;border-radius:4px;background:var(--white);box-shadow:0 1px 3px rgba(20,18,14,.32)}
@@ -295,4 +290,84 @@ label:has(>input[type=radio]),label:has(>input[type=checkbox]),label[for="login-
 @media screen and (max-width:768px){#rpt-cards>div:not(.cert-alert)>div:last-child{font-size:24px!important;white-space:nowrap;letter-spacing:0}
  #emp-list-body td.elt-fix,#emp-list tbody tr:nth-child(even) td.elt-fix,#emp-list-body tr:hover td{background:none!important}}
 @media screen{.batch-toolbar label{min-height:44px;display:inline-flex;align-items:center;flex:1}.batch-item label{white-space:nowrap;flex:1 0 auto!important}}
+/* 可觀看範圍：壓縮頂列、狀態區與按鈕區，表格高度配合視窗 */
+.hm-seg button{border:0;min-height:44px;padding:0 14px;font-size:17px;border-radius:12px;background:var(--key);color:var(--ink);box-shadow:var(--keysh);white-space:nowrap}
+.hm-seg .hm-pick::after{content:"";display:inline-block;margin-left:8px;border:5px solid transparent;border-top-color:currentColor;transform:translateY(3px)}
+.hm-seg button[aria-expanded=true]{box-shadow:inset 0 -4px 0 var(--y)!important;background:#25272b!important;font-weight:700}
+.hm-seg .hm-fn,.emp-toolbar .hm-fn{display:none}
+.hm-ph{display:none}
+@media screen{
+:root{--bar-h:56px!important;--side:148px!important}
+.sched-bar,.payroll-header{position:relative!important;top:0!important;display:flex!important;flex-wrap:wrap;align-items:center;gap:8px!important;z-index:150}
+.sched-bar{padding:0 16px 10px!important}.payroll-header{margin:0 0 10px!important}
+.hm-filter{gap:8px;margin:0;flex-wrap:nowrap}.hm-seg{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;background:none;border-radius:0}
+.hm-groups{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:160;width:max-content;background:#17181b;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.5);padding:12px;max-width:100%}
+.sched-bar .hm-groups{top:calc(100% - 6px)}.payroll-header>.hm-groups{margin-bottom:0!important}
+.hm-groups.show{display:block!important}.hm-group{display:none}.hm-group.on,.hm-groups.all .hm-group{display:flex;flex-wrap:wrap;gap:8px}.hm-glabel{display:none}
+.payroll-header .section-title,#panel-leave .emp-toolbar>.section-title,#panel-report .emp-toolbar>.section-title,#panel-emp .emp-toolbar>.section-title{position:absolute!important;width:1px!important;height:1px;overflow:hidden;clip-path:inset(50%);margin:0!important}
+.payroll-header>div:not(.section-title):not(.hm-seg):not(.hm-groups){margin:0!important;gap:8px!important}
+.payroll-header>div:not(.hm-seg):not(.hm-groups) #pay-count{display:none}
+.emp-toolbar{margin:0 0 10px!important;gap:8px!important;position:relative!important;top:0!important}.emp-toolbar>div:last-child{gap:8px!important}
+.emp-wrap,.payroll-wrap,.perf-wrap{padding:0 16px 12px!important}
+.wrap{margin:0 16px 12px}#sched-lock-banner{margin:0 16px 10px!important}
+#pay-scroll.hm-fit,.wrap.hm-fit,.hm-fit{max-height:var(--hm-h)!important;overflow:auto!important;overscroll-behavior:auto!important}
+.hm-lcd{margin:10px 16px;padding:4px 16px;border-radius:10px;gap:0 24px;flex-wrap:nowrap}
+.hm-lcd>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 22px}.hm-lcd .st{order:-1}
+.hm-lcd .hm-clock{align-items:center;flex-wrap:nowrap;gap:12px;white-space:nowrap}.hm-lcd .hm-clock svg{height:34px;width:auto}
+body.hm-focus .hm-lcd,body.hm-focus #btn-sched-confirm,body.hm-focus #btn-sched-lock,body.hm-focus .hm-seg button:not(.hm-zoom),body.hm-focus #pay-hide-wrap,body.hm-focus #pay-note{display:none!important}
+body.hm-focus .sched-bar,body.hm-focus .payroll-header{padding-top:8px!important}
+.tab{min-height:50px!important}
+/* 表格列高 */
+#tbl .th-d{height:42px;padding:0 4px!important;line-height:1.15;min-width:98px}#tbl thead tr:nth-child(2) th{top:var(--hm-r1,42px)!important;height:24px;padding:0 4px!important}
+#tbl .day-cell{min-width:98px;height:66px;padding:4px 4px 4px 6px!important;line-height:1.25}#tbl .ct{font-size:15px!important}
+#tbl .day-cell>div:last-child{padding:0 5px 4px 0}#tbl .day-cell:has(>div:nth-last-child(2)){padding-bottom:24px!important}
+#tbl .emp-cell,#tbl .th-fix,#tbl .th-fix-inner{min-width:172px;max-width:172px;padding:4px 8px!important;line-height:1.25}
+#tbl .sec-row td{padding:4px 8px!important;height:32px}#tbl .daily-cell,#tbl tr:not(.sec-row) td[colspan]{padding:2px 4px!important}
+.pay-table thead tr:first-child th{height:34px;padding:0 8px!important}.pay-table thead tr:nth-child(2) th{top:var(--hm-r1,34px)!important;padding:4px 8px!important;line-height:1.2}
+.pay-table td{padding:3px 8px!important;line-height:1.25}.pay-table td span[style]{max-width:280px}
+.pay-table td:first-child>div>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}.pay-table td:first-child>div>div>div{margin:0!important}
+.pay-table td:first-child>div>div>div:nth-child(3){display:none}.pay-table td:first-child>div>div>div:last-child{width:100%;gap:12px!important}
+.pay-note{margin-top:10px;padding:8px 14px!important}
+#emp-list td{padding:3px 10px!important;line-height:1.3}#emp-list thead tr:first-child th{height:32px;padding:2px 8px!important;position:sticky;top:0;z-index:5}#emp-list thead tr:nth-child(2) th{position:sticky;top:var(--hm-r1,32px);z-index:5;padding:4px 8px!important}#emp-list thead th.elt-fix-hdr{z-index:7!important}
+#leave-tbl td{padding:4px 12px!important}
+/* 待處理清單與出勤明細移至統計之前 */
+#panel-leave .emp-wrap,#panel-report .emp-wrap{display:flex;flex-direction:column}#panel-leave .emp-wrap>*,#panel-report .emp-wrap>*{flex:0 0 auto;order:5;min-width:0}
+#panel-leave .emp-wrap>.emp-toolbar,#panel-report .emp-wrap>.emp-toolbar{order:1}#panel-leave .emp-wrap>div:has(#leave-tbl){order:2;margin-bottom:14px}
+#panel-report .emp-wrap>#rpt-cards{order:2}#panel-report .emp-wrap>div:has(>table):not(#rpt-punch-diff){order:3;margin-bottom:14px}#panel-report .emp-wrap>#rpt-punch-diff{order:4}
+#rpt-cards>div:not(.cert-alert){padding:8px 14px!important}
+}
+@media screen and (min-width:769px) and (max-width:1100px){.hm-filter{flex-wrap:wrap}}
+@media screen and (max-width:768px){
+ .hm-ph{display:inline}.hm-dk{display:none}.hm-clock{display:none!important}
+ .hm-lcd{margin:10px 20px;padding:6px 14px}.hm-lcd>div{display:block}.hm-lcd .top{font-size:16px}.hm-lcd .st{line-height:1.2}
+ .sched-bar{padding:0 20px 10px!important}.wrap{margin:0 20px 12px}#sched-lock-banner{margin:0 20px 10px!important}.emp-wrap,.payroll-wrap,.perf-wrap{padding:0 20px 16px!important}
+ .sched-bar .hm-groups{margin-left:20px}body.hm-focus .hm-filter,body.hm-focus .hm-seg{width:auto}body.hm-focus .hm-filter{flex:1 1 0}body.hm-focus .hm-seg .hm-zoom{min-width:96px}
+ .hm-filter{width:100%}.hm-filter .hm-field{flex:1 1 112px;min-width:112px}.hm-filter .hm-field span{display:none}.hm-filter .hm-field select{width:100%!important}.hm-filter .bar-btn{padding:0 10px!important}
+ .hm-seg{width:100%}.hm-seg .hm-pick{display:none}.hm-seg .hm-fn{display:block}.hm-seg .hm-fn,.hm-seg .hm-zoom{flex:1 1 0}
+ .hm-groups{max-height:62dvh;overflow-y:auto;width:calc(100% - 40px)}.payroll-header .hm-groups{width:100%}
+ .hm-groups.all .hm-group{display:grid;grid-template-columns:1fr 1fr;margin-bottom:12px}.hm-groups.all .hm-glabel{display:block;grid-column:1/-1}.hm-group .bar-btn{width:100%;white-space:normal}.hm-group .hm-field{grid-column:1/-1}
+ .emp-toolbar .hm-fn{display:inline-flex!important}
+ #panel-report .emp-toolbar,#panel-leave .emp-toolbar{display:grid!important;grid-template-columns:1fr 1fr}
+ #panel-report .emp-toolbar>.hm-fn{width:100%}#panel-report .emp-toolbar:not(.hm-openfn)>.bar-btn:not(.hm-fn){display:none!important}
+ #panel-report .emp-toolbar>div:last-child{display:contents!important}#panel-report #rpt-store{order:-1}
+ #panel-report .emp-toolbar:not(.hm-openfn)>div:last-child .bar-btn{display:none!important}
+ #panel-leave .emp-toolbar>.hm-fn{order:2;width:100%}#panel-leave .emp-toolbar>div:last-child{display:contents!important}#panel-leave .emp-toolbar>div:last-child>.bar-btn{order:3;width:100%;margin:0!important}#panel-leave .emp-toolbar>div:last-child>[onclick^="openLeaveApply"]{order:1}
+ #panel-leave .emp-toolbar:not(.hm-openfn)>div:last-child>.bar-btn:not([onclick^="openLeaveApply"]){display:none!important}
+ #panel-emp .emp-toolbar>.hm-fn{order:3;flex:0 0 auto}#panel-emp .emp-toolbar>div:last-child{display:contents!important}#panel-emp #emp-search{order:2;flex:1 1 0;width:0!important;min-width:0}#panel-emp .emp-toolbar>div:last-child>.bar-btn{order:4;flex:1 1 calc(50% - 8px);width:auto}
+ #panel-emp .emp-toolbar:not(.hm-openfn)>div:last-child>.bar-btn{display:none!important}#panel-emp .emp-filter{width:100%;flex-wrap:wrap}
+ /* 手機班表：姓名欄縮窄，時間分兩行，一次可見較多日期 */
+ #tbl .emp-cell,#tbl .th-fix,#tbl .th-fix-inner{min-width:92px;max-width:92px;padding:4px 6px!important}#tbl .emp-name+span,#tbl .emp-cell .emp-badge{display:none}
+ #tbl .th-d,#tbl .day-cell{min-width:72px}#tbl .day-cell{height:108px;padding:4px!important}#tbl .ct{font-size:16px!important;display:block;width:60px;white-space:normal;line-height:1.2}#tbl .ch,#tbl .cs,#tbl .lv{line-height:1.2}#tbl .rev-inp{width:64px!important;padding:0 2px!important}
+ .pay-table td:first-child>div>div>div:last-child{gap:4px!important;justify-content:space-between}.pay-table td:first-child label{display:inline-flex!important;gap:3px!important}
+ .pay-table input:not([type=checkbox]){min-width:72px;width:72px!important}
+ #emp-list-body td.elt-fix{min-height:56px}
+}
+@media screen{.hm-stick{position:sticky;left:10px;display:inline-block}#emp-search{width:160px!important}
+.pay-table td:first-child,.pay-table thead tr:first-child th:first-child{width:200px;min-width:200px!important;max-width:200px}}
+@media screen and (max-width:768px){.pay-table td:first-child,.pay-table thead tr:first-child th:first-child{width:144px;min-width:144px!important;max-width:144px}}
+@media screen{#tbl thead .th-sum,#tbl thead .th-fix{height:auto!important;padding:2px 6px!important;line-height:1.15!important}
+#tbl .day-cell:has(>div:nth-last-child(2)){padding-bottom:3px!important}#tbl .day-cell>div:not(:last-child){padding:1px 2px!important;margin:2px -3px 0!important;line-height:1.25!important}}
+@media screen and (max-width:768px){#tbl .ct{display:inline;width:auto}#tbl .ch{white-space:nowrap}#tbl .day-cell:has(>div:nth-last-child(2)){padding-bottom:24px!important}}
+@media screen and (min-width:769px) and (max-width:1100px){#tbl .ct{font-size:16px!important}#tbl .th-d,#tbl .day-cell{min-width:106px}}
+@media screen{.payroll-wrap{max-height:none!important;overflow:visible!important}}/* 避免內外兩層捲軸 */
 @media print{#hm-bottom,#hm-test,.hm-lcd{display:none!important}}

@@ -15,6 +15,8 @@ const quiet=p=>p.evaluate(()=>new Promise(r=>{let n=-1,c=0;const t=setInterval((
 /* 延遲寫入的先後可能不同，等寫入停止後以「去除重複、排序」比對 */
 const W=async p=>{await quiet(p);return p.evaluate(()=>{const w=window.__writes;window.__writes=[];return w.map(x=>JSON.stringify(x))})};/* 員工統計摘要（empStats）與版本戳記為定時寫入，落在哪一步不固定，改於最後比對。每份文件比最後一次寫入；打卡類逐筆累加的寫入全部比 */
 const U=a=>{const m={};a.filter(x=>!/hrdata\/empStats|settings\/sysver/.test(x)).map(norm).forEach((x,i)=>{const k=x.match(/"path":"([^"]*)/)[1];m[/"union"/.test(x)?k+x:k]=x});return Object.keys(m).sort().map(k=>m[k])};
+/* 新版按鈕收於分類選單，先展開再點選 */
+const tap=async(p,sel)=>{if(!await p.locator(sel).isVisible())await p.evaluate(s=>{const g=document.querySelector(s).closest('.hm-group');[...g.parentNode.previousElementSibling.querySelectorAll('.hm-pick')][[...g.parentNode.children].indexOf(g)].click()},sel);await p.click(sel)};
 const steps={
  '編輯班次：改時間':async p=>{await p.locator('#tbl .day-cell').nth(3).click({position:{x:10,y:10}});await p.fill('#es-h','8');await p.fill('#ee-h','17');await p.click('#ov-edit .btn-apply')},
  '編輯班次：改特休':async p=>{await p.locator('#tbl .day-cell').nth(8).click({position:{x:10,y:10}});await p.click('#t-特休');await p.click('#ov-edit .btn-apply')},
@@ -24,7 +26,7 @@ const steps={
  '上一步':async p=>{await p.click('#btn-undo')},'下一步':async p=>{await p.click('#btn-redo')},
  '營業額輸入':async p=>{const r=p.locator('#tbl .rev-inp').nth(2);await r.fill('32100');await r.blur()},
  '班表核對':async p=>{await p.click('#btn-sched-confirm')},
- '複製上月':async p=>{await p.click('[onclick="copyLastMonth()"]')},
+ '複製上月':async p=>{await tap(p,'[onclick="copyLastMonth()"]')},
  '覆核鎖定':async p=>{if(await p.locator('#btn-sched-lock').isVisible())await p.click('#btn-sched-lock')},
  '鎖定後編輯':async p=>{await p.locator('#tbl .day-cell').nth(3).click({position:{x:10,y:10}});await p.evaluate(()=>closeEdit())},
  '解除鎖定':async p=>{if(await p.locator('#btn-sched-lock').isVisible())await p.click('#btn-sched-lock')},
@@ -40,14 +42,14 @@ const steps={
  '薪資：拋轉':async p=>{await p.locator('#pay-tbl [onchange="togglePayPush(\'e3\')"]').click()},
  '薪資：備註':async p=>{const i=p.locator('#pay-tbl [onchange^="setPN(\'e2\'"]');await i.fill('測試備註');await i.press('Tab')},
  '薪資：切換門市':async p=>{await p.selectOption('#pay-store','交大店');await p.selectOption('#pay-store',{index:0})},
- '薪資：雲端存檔':async p=>{await p.click('[onclick="commitPayroll()"]')},
+ '薪資：雲端存檔':async p=>{await tap(p,'[onclick="commitPayroll()"]')},
  '員工：編輯儲存':async p=>{await p.click('#tab-emp');await p.evaluate(()=>closeEmpDetail());await p.locator('#panel-emp [onclick="openEmpDetail(\'e3\')"]').last().click();await p.fill('#ed-phone','0900111222');await p.selectOption('#ed-gender',{index:1});await p.click('#ov-emp-detail .btn-apply')},
  '員工：必填檢查':async p=>{await p.click('[onclick="openAddEmpDetail()"]');await p.fill('#ed-name','');await p.click('#ov-emp-detail .btn-apply')},
  '員工：新增':async p=>{await p.fill('#ed-name','新增測試');await p.fill('#ed-hire','2026-12-01');await p.click('#ov-emp-detail .btn-apply');await p.evaluate(()=>closeEmpDetail())},
  '員工：搜尋':async p=>{await p.fill('#emp-search','陳');await p.fill('#emp-search','')},
  '員工：刪除':async p=>{await p.locator('#panel-emp [onclick^="delEmp("]').last().click()}};
 const inv=async p=>{const out={};for(const t of await p.evaluate(()=>[...document.querySelectorAll('.tabs>.tab')].filter(e=>e.style.display!=='none').map(e=>e.id.slice(4)))){if(t!=='dl')await p.evaluate(t=>switchTab(t),t);
-  out[t]=await p.evaluate(()=>{document.getElementById('bar-more').classList.add('show');const r=[...document.querySelectorAll('button,[onclick],select,input,label.bar-btn')].filter(e=>!e.closest('.ov,#login-screen,#hm-bottom,.hm-seg')&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(e=>e.getAttribute('onclick')||e.getAttribute('onchange')||(e.querySelector('input')||e).getAttribute('onchange')||e.id||e.className);document.getElementById('bar-more').classList.remove('show');return[...new Set(r.filter(x=>!/toggleBarMenu/.test(x)))].sort()})}return out};
+  out[t]=await p.evaluate(()=>{const get=()=>{document.getElementById('bar-more').classList.add('show');const r=[...document.querySelectorAll('button,[onclick],select,input,label.bar-btn')].filter(e=>!e.closest('.ov,#login-screen,#hm-bottom,.hm-seg,.hm-fn')&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(e=>e.getAttribute('onclick')||e.getAttribute('onchange')||(e.querySelector('input')||e).getAttribute('onchange')||e.id||e.className);document.getElementById('bar-more').classList.remove('show');return r};let all=get();for(const b of document.querySelectorAll('.panel.active .hm-pick')){b.click();all=all.concat(get());b.click()}return[...new Set(all.filter(x=>!/toggleBarMenu/.test(x)))].sort()})}return out};
 await Promise.all((ONLY?ONLY.split(','):['test-boss','test-mgr','test-emp']).map(async u=>{const [o,n]=await Promise.all([open(O,u),open(NW,u)]);
   const [io,in_]=await Promise.all([inv(o),inv(n)]);ok(u+' 可見分頁',Object.keys(io),Object.keys(in_));for(const t in io){const A=io[t],B=in_[t]||[];ok(`${u} ${t} 可用操作 ${A.length} 項（舊有新無／新有舊無）`,[[],[]],[A.filter(x=>!B.includes(x)),B.filter(x=>!A.includes(x))])}
   if(u!=='test-emp'){

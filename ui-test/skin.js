@@ -54,21 +54,39 @@
   var $=function(s,r){return(r||document).querySelector(s)},$$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))};
   function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h)e.innerHTML=h;return e}
 
-  /* 工具列分組：沿用原按鈕，只移動位置。電腦版全部顯示，手機以分組切換 */
+  /* 工具列分組：沿用原按鈕，只移動位置。平時收合，點選分類後展開；手機合併為「功能選單」 */
   function groups(bar,by,defs){
     var G=el('div','hm-groups'),seg=el('div','hm-seg');
-    defs.forEach(function(g,i){var d=el('div','hm-group'+(i?'':' on')),b=el('button',i?'':'on',g[0]);b.type='button';b.setAttribute('aria-pressed',i?'false':'true');
+    defs.forEach(function(g){var d=el('div','hm-group'),b=el('button','hm-pick',g[0]);b.type='button';b.setAttribute('aria-expanded','false');
       d.appendChild(el('span','hm-glabel',g[0]));g[1].forEach(function(k){var n=typeof k==='string'?by(k):k;if(n)d.appendChild(n)});seg.appendChild(b);G.appendChild(d)});
+    [['hm-fn','功能選單'],['hm-zoom','放大表格']].forEach(function(x){var b=el('button',x[0],x[1]);b.type='button';seg.appendChild(b)});
     return{G:G,seg:seg,rest:function(r){$$(':scope>.bar-btn,:scope>label.bar-btn',r).forEach(function(n){$('.hm-group',G).appendChild(n)})}};/* 日後新增而未分組的按鈕仍會顯示 */
   }
-  function pickGroup(b){var seg=b.parentNode,G=seg.nextElementSibling,i=$$('button',seg).indexOf(b);$$('.hm-group',G).forEach(function(x,j){x.classList.toggle('on',i===j)});$$('button',seg).forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b?'true':'false')})}
+  function closeGroups(){$$('.hm-groups.show').forEach(function(G){G.classList.remove('show','all')});$$('.hm-seg button[aria-expanded=true]').forEach(function(b){b.setAttribute('aria-expanded','false')});$$('.hm-openfn').forEach(function(t){t.classList.remove('hm-openfn')})}
+  function pickGroup(b){var seg=b.parentNode,G=seg.nextElementSibling,was=b.getAttribute('aria-expanded')==='true';closeGroups();if(was)return;
+    var i=$$('.hm-pick',seg).indexOf(b);$$('.hm-group',G).forEach(function(x,j){x.classList.toggle('on',i===j)});G.classList.add('show');G.classList.toggle('all',i<0);b.setAttribute('aria-expanded','true');
+    G.style.left='0px';if(i>=0){var P=G.offsetParent.getBoundingClientRect();G.style.left=Math.max(0,Math.min(b.getBoundingClientRect().left-P.left,P.width-G.offsetWidth-16))+'px'}}
+  function zoom(){closeGroups();var on=document.body.classList.toggle('hm-focus');$$('.hm-zoom').forEach(function(b){b.textContent=on?'還原':'放大表格'});window.scrollTo(0,0);fit();setTimeout(fit,150)}
+  /* 表格高度配合可視範圍，捲動時表頭與姓名固定 */
+  function fit(){
+    var t=$('.panel.active');if(!t)return;var k=t.id.slice(6);
+    $$('#tbl .sec-row>td').forEach(function(d){if(!$('.hm-stick',d)){var x=el('span','hm-stick');while(d.firstChild)x.appendChild(d.firstChild);d.appendChild(x)}});
+    $$('#tbl,#pay-tbl,#emp-list',t).forEach(function(T){var r1=T.tHead&&T.tHead.rows[0],c=r1&&[].filter.call(r1.cells,function(x){return x.rowSpan===1&&x.offsetHeight})[0];if(c){var v=Math.floor(c.getBoundingClientRect().height)-1+'px';if(T.style.getPropertyValue('--hm-r1')!==v)T.style.setProperty('--hm-r1',v)}});
+    var phone=innerWidth<=768,b=k==='sched'?$('.wrap',t):k==='pay'?$('#pay-scroll'):k==='emp'&&!phone&&$('#emp-list')?$('#emp-list').parentNode:null;if(!b)return;
+    var nav=$('#hm-bottom'),nh=nav?nav.offsetHeight:0,bar=$('.topbar').offsetHeight,y=b.getBoundingClientRect().top+window.scrollY,full=innerHeight-bar-nh-16,h=innerHeight-y-nh-12;
+    if(h<Math.min(phone?440:300,full))h=full;h=Math.round(h)+'px';if(b.style.getPropertyValue('--hm-h')!==h){b.style.setProperty('--hm-h',h);b.classList.add('hm-fit')}
+  }
+  /* 開啟當月班表時，自動捲至今日 */
+  var todayKey='',todayAt=-1;
+  function toToday(){var w=$('#panel-sched.active .wrap'),h=w&&$('#tbl .th-d.hm-today');if(!h||!w.clientWidth)return;var k=curY+'-'+curM;if(todayKey===k&&w.scrollLeft!==todayAt)return;todayKey=k;var f=$('#tbl .th-fix');w.scrollLeft=Math.max(0,w.scrollLeft+h.getBoundingClientRect().left-(f?f.getBoundingClientRect().right:0)-h.offsetWidth);todayAt=w.scrollLeft}
+  function fnMenu(){[['#panel-leave',1],['#panel-report',0],['#panel-emp',0]].forEach(function(x){var t=$(x[0]+' .emp-toolbar');if(!t||$('.hm-fn',t))return;var b=el('button','bar-btn hm-fn','功能選單');b.type='button';t.insertBefore(b,$('.section-title',t).nextSibling)})}
   function groupSched(){
     var bar=$('.sched-bar');if(!bar||$('.hm-groups',bar))return;
     var f=el('div','hm-filter'),by=function(s){return $('[onclick^="'+s+'("]',bar)};
-    [['門市',$('#sched-store',bar)],['班制',$('#stype',bar)]].forEach(function(x){var l=el('label','hm-field');l.appendChild(el('span','',x[0]));l.appendChild(x[1]);f.appendChild(l)});
-    ['#hide-left-wrap','#sched-store-hours','#btn-sched-confirm','#btn-sched-lock'].forEach(function(q){f.appendChild($(q))});
+    var fld=function(t,e){var l=el('label','hm-field');l.appendChild(el('span','',t));l.appendChild(e);return l},typ=fld('班制',$('#stype',bar)),hid=$('#hide-left-wrap',bar);f.appendChild(fld('門市',$('#sched-store',bar)));
+    ['#sched-store-hours','#btn-sched-confirm','#btn-sched-lock'].forEach(function(q){f.appendChild($(q))});
     var imp=$('input[onchange^="importSchedXLSX"]',bar).parentNode;
-    var g=groups(bar,by,[['排班',['openBulkModal','openShiftTemplate','copyLastMonth','openStaff','openPreLeaveManager']],['支援調度',['openManpower','openAddSupport','openSupportRate']],['檢查',['openSchedSuggest','openPunchGrid','openStoreNotes']],['匯入匯出',['exportSchedXLSX',imp,'alert','schedTidy']],['門市設定',['openStoreHours','openSchedSal','addStoreFromSched']]]);
+    var g=groups(bar,by,[['排班',['openBulkModal','openShiftTemplate','copyLastMonth','openStaff','openPreLeaveManager']],['支援調度',['openManpower','openAddSupport','openSupportRate']],['檢查',['openSchedSuggest','openPunchGrid','openStoreNotes']],['匯入匯出',['exportSchedXLSX',imp,'alert','schedTidy']],['門市設定',['openStoreHours','openSchedSal','addStoreFromSched']],['顯示設定',[typ,hid]]]);
     g.rest(bar);bar.textContent='';bar.appendChild(f);bar.appendChild(g.seg);bar.appendChild(g.G);
   }
   function groupPay(){/* 薪資頁在權限切換時會重建，故每次更新都檢查 */
@@ -88,12 +106,13 @@
     try{today()}catch(e){}
     try{groupPay()}catch(e){}
     try{screens2()}catch(e){}
+    try{fnMenu();fit();toToday()}catch(e){}
     try{
       var c=conn(),h=(storeHours||{})[schedStore],p2=function(v){return('0'+(v||0)).slice(-2)},k=getSchedConfirmKey(),
        n=staff.filter(function(e){return e.store===schedStore&&_stillShow(e)}).length,
        s=c||(!n&&!$('#tbl .emp-cell')?'尚無員工資料':isSchedLocked()?'班表已覆核鎖定':schedConfirm[k]?'班表已核對':'班表尚未核對'),
        hs=h?p2(h.oh)+':'+p2(h.om)+'-'+p2(h.ch)+':'+p2(h.cm):'';
-      lcd('sched','<div><div class="top">'+curM+' 月排班表　'+esc(schedStore||'')+'　'+n+' 人</div><div class="st">'+s+'</div>'+(c==='資料載入失敗'?'<div>請檢查網路連線後重新整理頁面。下方為本機暫存資料。</div>':'')+'</div>'+(hs?'<div class="hm-clock"><div class="top">營業時間</div>'+hmSegs(hs,hs.replace('-',' 到 '))+'</div>':''));
+      lcd('sched','<div><div class="top">'+curM+' 月排班表<span class="hm-dk">　'+esc(schedStore||'')+'</span>　'+n+' 人'+(hs?'<span class="hm-ph">　營業 '+hs.replace('-','–')+'</span>':'')+'</div><div class="st">'+s+'</div>'+(c==='資料載入失敗'?'<div>請檢查網路連線後重新整理頁面。下方為本機暫存資料。</div>':'')+'</div>'+(hs?'<div class="hm-clock"><div class="top">營業時間</div>'+hmSegs(hs,hs.replace('-',' 到 '))+'</div>':''));
       var mk=(curY+1911)+'-'+pad(curM),r=leaveRecords.filter(function(x){return x.month===mk}),w=r.filter(function(x){return x.status==='待簽核'}).length,m=r.filter(function(x){return x.status==='店長核准'}).length;
       lcd('leave','<div><div class="top">'+curM+' 月請假管理　假單 '+r.length+' 件</div><div class="st">'+(c||(w||m?'待處理假單 '+(w+m)+' 件':r.length?'假單均已處理':'本月尚無假單'))+'</div>'+(w||m?'<div class="leds"><span><i class="led"></i>待簽核 '+w+' 件</span><span><i class="led"></i>店長已核准 '+m+' 件</span></div>':'')+'</div>');
     }catch(e){}
@@ -126,8 +145,10 @@
     if($('#login-screen'))loginLcd();setInterval(loginLcd,5000);
     groupSched();groupPay();var ba=$('#batch-all');if(ba){var bl=el('label','',ba.nextElementSibling.textContent);bl.htmlFor='batch-all';ba.nextElementSibling.replaceWith(bl)}fix(document.body);bottom();screens();
     $$('.tabs>.tab').forEach(function(t){t.tabIndex=0;t.setAttribute('role','button');t.addEventListener('keydown',function(e){if(e.target===t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click()}})});
-    document.addEventListener('click',function(e){var sg=e.target.closest&&e.target.closest('.hm-seg button');if(sg)pickGroup(sg);var nm=innerWidth<=768&&e.target.closest&&e.target.closest('#emp-list-body .elt-fix');if(nm){nm.parentNode.classList.toggle('hm-open');nm.setAttribute('aria-expanded',nm.parentNode.classList.contains('hm-open'))}var b=e.target.closest&&e.target.closest('#hm-bottom button');if(b){if(b.dataset.k==='more'){sheet(!document.body.classList.contains('hm-more'))}else{sheet(false);switchTab(b.dataset.k);window.scrollTo(0,0)}return}if(document.body.classList.contains('hm-more'))sheet(false)});
-    document.addEventListener('keydown',function(e){if(e.key==='Escape')sheet(false)});
+    document.addEventListener('click',function(e){var T=e.target.closest?e.target:document.body,sg=T.closest('.hm-seg button'),fn=T.closest('.emp-toolbar .hm-fn');
+      if(sg)sg.className==='hm-zoom'?zoom():pickGroup(sg);else if(fn){var tb=fn.parentNode,o=tb.classList.contains('hm-openfn');closeGroups();if(!o)tb.classList.add('hm-openfn')}else if(!T.closest('.hm-group .hm-field,.hm-group #hide-left-wrap,#emp-search'))closeGroups();
+      var nm=innerWidth<=768&&e.target.closest&&e.target.closest('#emp-list-body .elt-fix');if(nm){nm.parentNode.classList.toggle('hm-open');nm.setAttribute('aria-expanded',nm.parentNode.classList.contains('hm-open'))}var b=e.target.closest&&e.target.closest('#hm-bottom button');if(b){if(b.dataset.k==='more'){sheet(!document.body.classList.contains('hm-more'))}else{sheet(false);switchTab(b.dataset.k);window.scrollTo(0,0)}return}if(document.body.classList.contains('hm-more'))sheet(false)});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'){sheet(false);closeGroups()}});window.addEventListener('resize',function(){closeGroups();fit();setTimeout(fit,150)});
     var q=0;new MutationObserver(function(L){L.forEach(function(m){if(m.type==='characterData')fix(m.target);else if(m.type==='attributes'){if(m.attributeName==='title'||m.attributeName==='placeholder'){var v=m.target.getAttribute(m.attributeName);if(v&&!skip(m.target)){var x=N(v);if(x!==v)m.target.setAttribute(m.attributeName,x)}}}else m.addedNodes.forEach(fix)});
       if(!q){q=1;setTimeout(function(){q=0;bottom();screens()},60)}}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['title','placeholder','class','style']});
   }
